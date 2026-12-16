@@ -62,6 +62,7 @@ public class EscapesWallpaperService extends WallpaperService {
         private final Handler handler = new Handler(Looper.getMainLooper());
         private LibraryStore store;
         private MediaPlayer player;
+        private boolean playerPrepared = false;
         private WebView webView;
         private boolean visible = false;
         private boolean drawingHtml = false;
@@ -131,7 +132,7 @@ public class EscapesWallpaperService extends WallpaperService {
                 }
                 if (player != null) {
                     try {
-                        if (player.isPlaying() == false) {
+                        if (playerPrepared && !player.isPlaying()) {
                             player.start();
                         }
                     } catch (Exception ignored) {
@@ -217,11 +218,14 @@ public class EscapesWallpaperService extends WallpaperService {
                 next.setOnPreparedListener(new MediaPlayer.OnPreparedListener() {
                     @Override
                     public void onPrepared(MediaPlayer mp) {
-                        if (mp == player && visible) {
-                            try {
-                                mp.start();
-                            } catch (Exception ignored) {
-                                // Surface went away.
+                        if (mp == player) {
+                            playerPrepared = true;
+                            if (visible) {
+                                try {
+                                    mp.start();
+                                } catch (Exception ignored) {
+                                    // Surface went away.
+                                }
                             }
                         }
                     }
@@ -334,6 +338,7 @@ public class EscapesWallpaperService extends WallpaperService {
         }
 
         private void releasePlayer() {
+            playerPrepared = false;
             if (player != null) {
                 try {
                     player.stop();
