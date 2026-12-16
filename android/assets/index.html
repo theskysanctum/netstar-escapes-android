@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>NetShell Escapes</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="backdrop" aria-hidden="true"></div>
+
+<div id="shell">
+  <header class="top">
+    <div class="title-block">
+      <div class="brand">NETSHELL</div>
+      <h1 class="title">Escapes</h1>
+      <div class="subtitle">Wallpapers for your home screen</div>
+    </div>
+    <div class="header-actions">
+      <button id="refreshButton" class="round-button" type="button" aria-label="Refresh wallpaper library">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M17.65 6.35A7.95 7.95 0 0 0 12 4a8 8 0 1 0 7.75 10h-2.1A6 6 0 1 1 12 6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" fill="currentColor"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <section class="accent-row" aria-label="Accent colour">
+    <span class="accent-label">ACCENT</span>
+    <div id="accentPicker" class="accent-picker"></div>
+  </section>
+
+  <div class="note">
+    Download a wallpaper, then tap <strong>Apply</strong>. Android opens its live wallpaper screen; tap <strong>Set wallpaper</strong> there to finish.
+  </div>
+
+  <div id="filters" class="filters" role="tablist" aria-label="Filter wallpapers">
+    <button type="button" class="chip selected" data-filter="all">All</button>
+    <button type="button" class="chip" data-filter="html">HTML</button>
+    <button type="button" class="chip" data-filter="video">Video</button>
+    <button type="button" class="chip" data-filter="downloaded">Downloaded</button>
+  </div>
+
+  <div id="status" class="status"></div>
+  <div id="library" class="library"></div>
+  <div class="bottom-space"></div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
