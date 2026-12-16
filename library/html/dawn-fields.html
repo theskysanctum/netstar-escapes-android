@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Dawn fields</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #0a1024; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// A sunrise over a wide field: soft haze bands, a low sun, and one small tree line on the horizon.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0, t = 0
+function size() {
+  const scale = Math.min(devicePixelRatio || 1, 2)
+  w = Math.floor(innerWidth * scale)
+  h = Math.floor(innerHeight * scale)
+  c.width = w
+  c.height = h
+}
+addEventListener('resize', size)
+size()
+
+function frame(now) {
+  t = now || 0
+  const horizon = h * 0.74
+  const sky = g.createLinearGradient(0, 0, 0, horizon)
+  sky.addColorStop(0, '#080d20')
+  sky.addColorStop(0.4, '#26224a')
+  sky.addColorStop(0.62, '#6f4462')
+  sky.addColorStop(0.8, '#d0796a')
+  sky.addColorStop(1, '#f0b489')
+  g.fillStyle = sky
+  g.fillRect(0, 0, w, horizon)
+
+  const sunX = w * 0.62
+  const sunY = horizon - h * 0.03
+  const glow = g.createRadialGradient(sunX, sunY, 0, sunX, sunY, Math.max(w, h) * 0.34)
+  glow.addColorStop(0, 'rgba(255, 232, 186, 0.72)')
+  glow.addColorStop(0.22, 'rgba(255, 176, 120, 0.26)')
+  glow.addColorStop(1, 'rgba(255, 140, 90, 0)')
+  g.fillStyle = glow
+  g.fillRect(0, 0, w, horizon)
+  g.fillStyle = 'rgba(255, 240, 208, 0.85)'
+  g.beginPath()
+  g.arc(sunX, sunY, Math.min(w, h) * 0.05, 0, Math.PI * 2)
+  g.fill()
+
+  for (let i = 0; i < 4; i += 1) {
+    const y = horizon - h * (0.03 + i * 0.04) + Math.sin(t * 0.00012 + i * 1.7) * h * 0.005
+    const band = g.createLinearGradient(0, y, 0, y + h * 0.05)
+    band.addColorStop(0, 'rgba(255, 216, 172, 0)')
+    band.addColorStop(0.5, 'rgba(255, 216, 172, 0.11)')
+    band.addColorStop(1, 'rgba(255, 216, 172, 0)')
+    g.fillStyle = band
+    g.fillRect(0, y, w, h * 0.05)
+  }
+
+  g.fillStyle = 'rgba(14, 11, 20, 0.96)'
+  const trees = 30
+  for (let i = 0; i < trees; i += 1) {
+    const x = (i / trees) * w * 1.04 - w * 0.02
+    const tall = h * (0.012 + (((i * 37) % 9) / 9) * 0.028)
+    g.beginPath()
+    g.moveTo(x - w * 0.007, horizon)
+    g.lineTo(x, horizon - tall)
+    g.lineTo(x + w * 0.007, horizon)
+    g.closePath()
+    g.fill()
+  }
+
+  const field = g.createLinearGradient(0, horizon, 0, h)
+  field.addColorStop(0, '#241a24')
+  field.addColorStop(0.5, '#191420')
+  field.addColorStop(1, '#0b0910')
+  g.fillStyle = field
+  g.fillRect(0, horizon, w, h - horizon)
+
+  for (let i = 0; i < 14; i += 1) {
+    const y = horizon + ((i + 1) / 15) * (h - horizon)
+    const shade = g.createLinearGradient(0, y, 0, y + h * 0.02)
+    shade.addColorStop(0, 'rgba(255, 190, 150, 0.05)')
+    shade.addColorStop(1, 'rgba(255, 190, 150, 0)')
+    g.fillStyle = shade
+    g.fillRect(0, y, w, h * 0.02)
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

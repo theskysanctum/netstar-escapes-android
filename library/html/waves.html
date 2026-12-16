@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Waves</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: linear-gradient(180deg, #050914 0%, #0a1a2e 55%, #06101c 100%); }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// A stack of sine waves, each slower and lighter than the one in front of it.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = innerWidth, h = innerHeight
+const scale = devicePixelRatio || 1
+function size() {
+  w = innerWidth
+  h = innerHeight
+  c.width = Math.floor(w * scale)
+  c.height = Math.floor(h * scale)
+  g.setTransform(scale, 0, 0, scale, 0, 0)
+}
+addEventListener('resize', size)
+size()
+
+const layers = 5
+function frame(now) {
+  g.clearRect(0, 0, w, h)
+  for (let layer = 0; layer < layers; layer += 1) {
+    const depth = layer / (layers - 1)
+    const amp = 14 + depth * 46
+    const base = h * (0.55 + depth * 0.09)
+    const speed = 0.00016 + depth * 0.00022
+    const alpha = 0.10 + (1 - depth) * 0.30
+    g.beginPath()
+    for (let x = 0; x <= w; x += 6) {
+      const y = base + Math.sin(x * 0.0045 + now * speed * 1000) * amp + Math.sin(x * 0.011 - now * speed * 640) * amp * 0.35
+      if (x === 0) g.moveTo(x, y)
+      else g.lineTo(x, y)
+    }
+    g.lineTo(w, h)
+    g.lineTo(0, h)
+    g.closePath()
+    // The sea fades into the dark at the bottom instead of ending in a flat block.
+    const shade = g.createLinearGradient(0, base - amp, 0, h)
+    shade.addColorStop(0, 'rgba(' + (70 + depth * 40) + ', ' + (150 + depth * 60) + ', ' + (210 + depth * 40) + ', ' + (alpha * 0.9) + ')')
+    shade.addColorStop(0.5, 'rgba(' + (40 + depth * 30) + ', ' + (100 + depth * 50) + ', ' + (160 + depth * 40) + ', ' + (alpha * 0.45) + ')')
+    shade.addColorStop(1, 'rgba(8, 20, 32, ' + (alpha * 0.2) + ')')
+    g.fillStyle = shade
+    g.fill()
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

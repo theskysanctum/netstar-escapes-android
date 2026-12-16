@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Hummingbird</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #e7efe0; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// A small dark bird holds its place at a pale flower, wings smeared into a soft blur.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0, bg = null
+function size() {
+  const scale = devicePixelRatio || 1
+  w = innerWidth
+  h = innerHeight
+  c.width = Math.floor(w * scale)
+  c.height = Math.floor(h * scale)
+  g.setTransform(scale, 0, 0, scale, 0, 0)
+  bg = g.createLinearGradient(0, 0, 0, h)
+  bg.addColorStop(0, '#eef4e6')
+  bg.addColorStop(0.7, '#cfdcbf')
+  bg.addColorStop(1, '#a8bb95')
+}
+addEventListener('resize', size)
+size()
+
+function flower(x, y, scale) {
+  g.save()
+  g.translate(x, y)
+  g.scale(scale, scale)
+  g.strokeStyle = '#7d9a6b'
+  g.lineWidth = 3
+  g.beginPath()
+  g.moveTo(0, 0)
+  g.bezierCurveTo(-6, 70, 10, 150, -4, 260)
+  g.stroke()
+  g.strokeStyle = '#8aa877'
+  g.lineWidth = 2
+  g.beginPath()
+  g.moveTo(0, 120)
+  g.bezierCurveTo(-30, 140, -44, 168, -46, 196)
+  g.stroke()
+  for (let i = 0; i < 5; i += 1) {
+    g.save()
+    g.rotate((i * Math.PI * 2) / 5)
+    const petal = g.createLinearGradient(0, 0, 0, -54)
+    petal.addColorStop(0, '#f3e6ef')
+    petal.addColorStop(1, '#ffffff')
+    g.fillStyle = petal
+    g.beginPath()
+    g.ellipse(0, -30, 15, 30, 0, 0, Math.PI * 2)
+    g.fill()
+    g.restore()
+  }
+  g.fillStyle = '#e8cf7a'
+  g.beginPath()
+  g.arc(0, 0, 9, 0, Math.PI * 2)
+  g.fill()
+  g.restore()
+}
+
+function bird(x, y, beat) {
+  g.save()
+  g.translate(x, y)
+  // Tail and body.
+  g.fillStyle = '#26352e'
+  g.beginPath()
+  g.moveTo(6, 2)
+  g.lineTo(46, 16)
+  g.lineTo(44, 26)
+  g.lineTo(6, 14)
+  g.closePath()
+  g.fill()
+  g.beginPath()
+  g.ellipse(0, 0, 26, 15, -0.12, 0, Math.PI * 2)
+  g.fill()
+  // Head and beak.
+  g.beginPath()
+  g.arc(-22, -9, 11, 0, Math.PI * 2)
+  g.fill()
+  g.strokeStyle = '#26352e'
+  g.lineWidth = 2.4
+  g.beginPath()
+  g.moveTo(-31, -11)
+  g.lineTo(-56, -15)
+  g.stroke()
+  // Wings, drawn as pale bands so the fast beat reads as a blur.
+  for (let i = 0; i < 4; i += 1) {
+    const spread = 0.35 + beat * 0.65 - i * 0.08
+    g.fillStyle = 'rgba(58, 78, 68, ' + (0.10 + i * 0.05) + ')'
+    g.save()
+    g.translate(-6, -6)
+    g.rotate(-0.5 - spread * 0.5)
+    g.beginPath()
+    g.ellipse(18, -14, 20, 7, -0.2, 0, Math.PI * 2)
+    g.fill()
+    g.restore()
+  }
+  // A glint on the eye.
+  g.fillStyle = '#f6f2e6'
+  g.beginPath()
+  g.arc(-25, -11, 1.8, 0, Math.PI * 2)
+  g.fill()
+  g.restore()
+}
+
+let last = 0
+function frame(now) {
+  const t = Number(now) || 0
+  const dt = last ? Math.min(64, t - last) : 16
+  last = t
+  g.fillStyle = bg
+  g.fillRect(0, 0, w, h)
+  const light = g.createRadialGradient(w * 0.72, h * 0.18, 0, w * 0.72, h * 0.18, h * 0.9)
+  light.addColorStop(0, 'rgba(255, 250, 226, 0.55)')
+  light.addColorStop(1, 'rgba(255, 250, 226, 0)')
+  g.fillStyle = light
+  g.fillRect(0, 0, w, h)
+  // Out-of-focus leaves behind the flower, so the frame is not an empty wash.
+  for (let i = 0; i < 12; i += 1) {
+    const bx = ((i * 0.618) % 1) * w
+    const by = ((i * 0.37) % 1) * h
+    const br = (0.04 + ((i * 0.13) % 0.05)) * h
+    const blob = g.createRadialGradient(bx, by, 0, bx, by, br)
+    blob.addColorStop(0, 'rgba(120, 150, 100, 0.18)')
+    blob.addColorStop(1, 'rgba(120, 150, 100, 0)')
+    g.fillStyle = blob
+    g.beginPath()
+    g.arc(bx, by, br, 0, Math.PI * 2)
+    g.fill()
+  }
+  const scale = Math.max(1.1, Math.min(2.2, h / 620))
+  const flowerX = w * 0.62
+  const flowerY = h * 0.34
+  flower(w * 0.16, h * 0.54, scale * 0.7)
+  flower(flowerX, flowerY, scale)
+  const beat = Math.abs(Math.sin(t * 0.028))
+  const bob = Math.sin(t * 0.0014) * 5
+  bird(flowerX - 58 * scale + Math.sin(t * 0.0009) * 8, flowerY - 12 * scale + bob, beat)
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+
+</script>
+</body>
+</html>

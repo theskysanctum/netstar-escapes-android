@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Clock dial</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #06080d; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0
+function size() {
+  const d = Math.min(2, devicePixelRatio || 1)
+  w = Math.floor(innerWidth * d)
+  h = Math.floor(innerHeight * d)
+  c.width = w
+  c.height = h
+}
+addEventListener('resize', size)
+size()
+
+function frame(now) {
+  const R = Math.min(w, h) * 0.36
+  const cx = w / 2
+  const cy = h / 2
+  g.fillStyle = "#06080d"
+  g.fillRect(0, 0, w, h)
+
+  const glow = g.createRadialGradient(cx, cy, R * 0.2, cx, cy, R * 1.7)
+  glow.addColorStop(0, "rgba(90, 140, 255, 0.10)")
+  glow.addColorStop(1, "rgba(90, 140, 255, 0)")
+  g.fillStyle = glow
+  g.fillRect(0, 0, w, h)
+
+  g.beginPath()
+  g.arc(cx, cy, R, 0, Math.PI * 2)
+  g.strokeStyle = "rgba(190, 210, 240, 0.16)"
+  g.lineWidth = Math.max(1, R * 0.008)
+  g.stroke()
+
+  for (let i = 0; i < 60; i += 1) {
+    const hour = i % 5 === 0
+    const a = (i / 60) * Math.PI * 2 - Math.PI / 2
+    const inner = R * (hour ? 0.86 : 0.92)
+    g.beginPath()
+    g.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner)
+    g.lineTo(cx + Math.cos(a) * R * 0.97, cy + Math.sin(a) * R * 0.97)
+    g.strokeStyle = hour ? "rgba(214, 230, 255, 0.7)" : "rgba(190, 210, 240, 0.22)"
+    g.lineWidth = Math.max(1, R * (hour ? 0.014 : 0.006))
+    g.stroke()
+  }
+
+  const date = new Date()
+  const ms = date.getMilliseconds() / 1000
+  const seconds = (date.getSeconds() + ms) / 60
+  const minutes = (date.getMinutes() + seconds) / 60
+  const hours = ((date.getHours() % 12) + minutes) / 12
+
+  const hand = (turn, length, width, colour) => {
+    const a = turn * Math.PI * 2 - Math.PI / 2
+    g.beginPath()
+    g.moveTo(cx - Math.cos(a) * length * 0.16, cy - Math.sin(a) * length * 0.16)
+    g.lineTo(cx + Math.cos(a) * length, cy + Math.sin(a) * length)
+    g.strokeStyle = colour
+    g.lineWidth = width
+    g.lineCap = "round"
+    g.stroke()
+  }
+  hand(hours, R * 0.5, Math.max(2, R * 0.028), "rgba(226, 236, 255, 0.9)")
+  hand(minutes, R * 0.74, Math.max(2, R * 0.02), "rgba(226, 236, 255, 0.82)")
+  g.shadowBlur = R * 0.12
+  g.shadowColor = "rgba(120, 200, 255, 0.9)"
+  hand(seconds, R * 0.82, Math.max(1, R * 0.01), "rgba(140, 210, 255, 0.95)")
+  g.shadowBlur = 0
+
+  g.beginPath()
+  g.arc(cx, cy, Math.max(3, R * 0.022), 0, Math.PI * 2)
+  g.fillStyle = "rgba(230, 240, 255, 0.9)"
+  g.fill()
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

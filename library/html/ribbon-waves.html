@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Ribbon waves</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #04050a; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Long thin ribbons of colour that fold across a dark field, very slowly.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0
+function size() {
+  const s = devicePixelRatio || 1
+  w = innerWidth
+  h = innerHeight
+  c.width = Math.floor(w * s)
+  c.height = Math.floor(h * s)
+  g.setTransform(s, 0, 0, s, 0, 0)
+}
+addEventListener('resize', size)
+size()
+const COUNT = 9
+function ribbon(index, time) {
+  const lane = index / (COUNT - 1)
+  const yc = h * (0.12 + lane * 0.76)
+  const amp = h * (0.04 + 0.035 * Math.sin(index * 1.7))
+  const hue = 188 + index * 21
+  const thickness = 9 + (index % 3) * 5
+  const points = []
+  for (let x = -40; x <= w + 40; x += 12) {
+    const y =
+      yc +
+      Math.sin(x * 0.0024 + time * (0.5 + index * 0.07) + index) * amp +
+      Math.sin(x * 0.0011 - time * 0.34 + index * 2.1) * amp * 0.85
+    points.push({ x: x, y: y })
+  }
+  const band = g.createLinearGradient(0, yc - amp - thickness, 0, yc + amp + thickness)
+  band.addColorStop(0, 'hsla(' + hue + ', 92%, 62%, 0.02)')
+  band.addColorStop(0.5, 'hsla(' + hue + ', 96%, 70%, 0.32)')
+  band.addColorStop(1, 'hsla(' + (hue + 16) + ', 92%, 58%, 0.02)')
+  g.beginPath()
+  for (let i = 0; i < points.length; i += 1) {
+    if (i === 0) g.moveTo(points[i].x, points[i].y - thickness)
+    else g.lineTo(points[i].x, points[i].y - thickness)
+  }
+  for (let i = points.length - 1; i >= 0; i -= 1) g.lineTo(points[i].x, points[i].y + thickness)
+  g.closePath()
+  g.fillStyle = band
+  g.fill()
+  g.strokeStyle = 'hsla(' + (hue + 10) + ', 98%, 86%, 0.32)'
+  g.lineWidth = 0.9
+  g.stroke()
+}
+function frame(now) {
+  const t = now * 0.0001
+  g.globalCompositeOperation = 'source-over'
+  g.fillStyle = '#04050a'
+  g.fillRect(0, 0, w, h)
+  g.globalCompositeOperation = 'lighter'
+  for (let i = 0; i < COUNT; i += 1) ribbon(i, t)
+  g.globalCompositeOperation = 'source-over'
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

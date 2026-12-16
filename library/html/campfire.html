@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Campfire</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #070403; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// A small fire in the dark, with slow flame shapes and embers going up.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0
+const embers = []
+let last = 0
+function ember() {
+  embers.push({
+    x: w * 0.5 + (Math.random() - 0.5) * w * 0.1,
+    y: h * 0.87,
+    vy: -(20 + Math.random() * 70),
+    drift: (Math.random() - 0.5) * 26,
+    life: 1,
+    size: 1 + Math.random() * 2.2,
+  })
+}
+function size() {
+  const s = devicePixelRatio || 1
+  w = innerWidth
+  h = innerHeight
+  c.width = Math.floor(w * s)
+  c.height = Math.floor(h * s)
+  g.setTransform(s, 0, 0, s, 0, 0)
+  g.fillStyle = '#070403'
+  g.fillRect(0, 0, w, h)
+}
+addEventListener('resize', size)
+size()
+for (let i = 0; i < 60; i += 1) {
+  ember()
+  embers[embers.length - 1].y -= Math.random() * h * 0.45
+}
+// One flame: wide at the foot, drawn to a point at the top, warm at the base and pale at the tip.
+function tongue(cx, base, width, height, phase, alpha) {
+  const tipX = cx + Math.sin(phase) * width * 0.6
+  const tipY = base - height
+  g.beginPath()
+  g.moveTo(cx - width, base)
+  g.bezierCurveTo(cx - width * 0.95, base - height * 0.45, tipX - width * 0.5, base - height * 0.72, tipX, tipY)
+  g.bezierCurveTo(tipX + width * 0.5, base - height * 0.7, cx + width * 0.95, base - height * 0.4, cx + width, base)
+  g.closePath()
+  const fill = g.createLinearGradient(0, base, 0, tipY)
+  fill.addColorStop(0, 'rgba(255, 120, 30, ' + alpha.toFixed(3) + ')')
+  fill.addColorStop(0.5, 'rgba(255, 176, 64, ' + (alpha * 0.95).toFixed(3) + ')')
+  fill.addColorStop(1, 'rgba(255, 240, 190, ' + (alpha * 0.8).toFixed(3) + ')')
+  g.fillStyle = fill
+  g.fill()
+}
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0)
+  last = now
+  const cx = w * 0.5
+  const base = h * 0.88
+  g.globalCompositeOperation = 'source-over'
+  g.fillStyle = 'rgba(7, 4, 3, 0.18)'
+  g.fillRect(0, 0, w, h)
+  const t = now * 0.001
+  // A warm pool of light on the ground, and a modest halo above it: the fire lights the clearing,
+  // it is not a lamp.
+  g.save()
+  g.translate(cx, base)
+  g.scale(1, 0.24)
+  const pool = g.createRadialGradient(0, 0, 0, 0, 0, Math.max(160, w * 0.13))
+  pool.addColorStop(0, 'rgba(255, 132, 44, 0.2)')
+  pool.addColorStop(0.5, 'rgba(255, 96, 28, 0.08)')
+  pool.addColorStop(1, 'rgba(255, 80, 20, 0)')
+  g.fillStyle = pool
+  g.beginPath()
+  g.arc(0, 0, Math.max(160, w * 0.13), 0, Math.PI * 2)
+  g.fill()
+  g.restore()
+  g.globalCompositeOperation = 'lighter'
+  const halo = g.createRadialGradient(cx, base - h * 0.04, 10, cx, base - h * 0.04, Math.max(120, h * 0.17))
+  halo.addColorStop(0, 'rgba(255, 140, 52, 0.26)')
+  halo.addColorStop(1, 'rgba(255, 90, 24, 0)')
+  g.fillStyle = halo
+  g.beginPath()
+  g.arc(cx, base - h * 0.04, Math.max(120, h * 0.17), 0, Math.PI * 2)
+  g.fill()
+  g.globalCompositeOperation = 'source-over'
+  // Two logs lying across each other, dark with a warm top edge, so the fire sits on something.
+  const logLength = Math.min(120, w * 0.09)
+  for (const lean of [-0.22, 0.2]) {
+    g.save()
+    g.translate(cx, base + 6)
+    g.rotate(lean)
+    g.fillStyle = 'rgba(30, 17, 10, 0.95)'
+    g.fillRect(-logLength / 2, -5, logLength, 10)
+    g.fillStyle = 'rgba(255, 132, 52, 0.3)'
+    g.fillRect(-logLength / 2, -5, logLength, 2)
+    g.restore()
+  }
+  // Separate tongues with pointed tips: a wide, dim outer ring, then a bright core.
+  for (let i = 0; i < 6; i += 1) {
+    const offset = Math.sin(t * 1.9 + i * 1.7) * 16 + (i - 2.5) * 11
+    const height = 60 + 40 * Math.abs(Math.sin(t * 1.25 + i * 0.9))
+    tongue(cx + offset, base - 2, 8 + (i % 2) * 3, height, t * 2 + i, 0.8)
+  }
+  for (let i = 0; i < 3; i += 1) {
+    const offset = Math.sin(t * 2.4 + i * 2.1) * 7
+    tongue(cx + offset, base - 2, 5, 40 + 22 * Math.abs(Math.sin(t * 1.7 + i)), t * 3 + i, 0.92)
+  }
+  for (let i = embers.length - 1; i >= 0; i -= 1) {
+    const e = embers[i]
+    e.y += e.vy * dt
+    e.x += e.drift * dt
+    e.life -= dt * 0.45
+    if (e.y < base - h * 0.7 || e.life <= 0) {
+      embers.splice(i, 1)
+      continue
+    }
+    g.fillStyle = 'rgba(255, ' + Math.round(150 + 80 * e.life) + ', 84, ' + (0.55 * e.life).toFixed(3) + ')'
+    g.beginPath()
+    g.arc(e.x, e.y, e.size * (0.6 + e.life), 0, Math.PI * 2)
+    g.fill()
+  }
+  if (embers.length < 120 && Math.random() < 0.55) ember()
+  g.globalCompositeOperation = 'source-over'
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

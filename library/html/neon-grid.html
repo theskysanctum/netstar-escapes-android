@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Neon grid</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #12041c; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0, t = 0
+function size() {
+  const d = Math.min(2, devicePixelRatio || 1)
+  w = Math.floor(innerWidth * d)
+  h = Math.floor(innerHeight * d)
+  c.width = w
+  c.height = h
+}
+addEventListener('resize', size)
+size()
+
+// A grid running toward the sunset. The rows move down slowly, so the floor streams past.
+function frame(now) {
+  t = (now || 0) * 0.001
+  const horizon = h * 0.58
+  const sky = g.createLinearGradient(0, 0, 0, horizon)
+  sky.addColorStop(0, "#1b0733")
+  sky.addColorStop(0.55, "#5a1152")
+  sky.addColorStop(1, "#ff7a44")
+  g.fillStyle = sky
+  g.fillRect(0, 0, w, horizon)
+
+  const sun = g.createRadialGradient(w / 2, horizon, 0, w / 2, horizon, h * 0.36)
+  sun.addColorStop(0, "rgba(255, 214, 140, 0.95)")
+  sun.addColorStop(0.35, "rgba(255, 130, 90, 0.35)")
+  sun.addColorStop(1, "rgba(255, 90, 80, 0)")
+  g.fillStyle = sun
+  g.fillRect(0, 0, w, horizon)
+
+  g.fillStyle = "#09020f"
+  g.fillRect(0, horizon, w, h - horizon)
+
+  const spacing = w * 0.075
+  const cx = w / 2
+  g.strokeStyle = "rgba(255, 92, 200, 0.55)"
+  g.lineWidth = Math.max(1, w * 0.0012)
+  g.shadowBlur = w * 0.012
+  g.shadowColor = "rgba(255, 70, 190, 0.8)"
+  for (let i = -16; i <= 16; i += 1) {
+    g.beginPath()
+    g.moveTo(cx, horizon)
+    g.lineTo(cx + i * spacing * 9, h)
+    g.stroke()
+  }
+
+  const scroll = (t * 0.09) % 1
+  g.strokeStyle = "rgba(120, 220, 255, 0.5)"
+  g.shadowColor = "rgba(90, 210, 255, 0.8)"
+  for (let k = 0; k < 26; k += 1) {
+    const p = (k + scroll) / 26
+    const y = horizon + (h - horizon) * p * p
+    if (y < horizon + 1) continue
+    g.beginPath()
+    g.moveTo(0, y)
+    g.lineTo(w, y)
+    g.stroke()
+  }
+  g.shadowBlur = 0
+
+  const haze = g.createLinearGradient(0, horizon - h * 0.06, 0, horizon + h * 0.06)
+  haze.addColorStop(0, "rgba(255, 120, 160, 0.20)")
+  haze.addColorStop(1, "rgba(255, 120, 160, 0)")
+  g.fillStyle = haze
+  g.fillRect(0, horizon - h * 0.06, w, h * 0.12)
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

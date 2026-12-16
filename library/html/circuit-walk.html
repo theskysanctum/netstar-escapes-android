@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Circuit walk</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #04110c; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// A dark circuit board: thin tracks with pads at the joins, and pulses of light walking them.
+  // The board is laid out on a grid of squares that fits the window, so nothing sits off screen.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0, unit = 48
+let tracks = []
+
+function makeRandom(seed) {
+  let value = seed >>> 0
+  return function () {
+    value = (value + 0x6d2b79f5) >>> 0
+    let t = value
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+const random = makeRandom(41)
+
+function build() {
+  const cols = Math.max(8, Math.round(w / unit))
+  const rows = Math.max(6, Math.round(h / unit))
+  tracks = []
+  for (let i = 0; i < 64; i += 1) {
+    let x = 1 + Math.round(random() * (cols - 2))
+    let y = 1 + Math.round(random() * (rows - 2))
+    const points = [{ x: x, y: y }]
+    let across = random() < 0.5
+    const runs = 2 + Math.floor(random() * 4)
+    for (let run = 0; run < runs; run += 1) {
+      const span = 1 + Math.floor(random() * 4)
+      if (across) x += (random() < 0.5 ? -1 : 1) * span
+      else y += (random() < 0.5 ? -1 : 1) * span
+      x = Math.max(0, Math.min(cols, x))
+      y = Math.max(0, Math.min(rows, y))
+      points.push({ x: x, y: y })
+      across = !across
+    }
+    tracks.push({ points: points, speed: 0.03 + random() * 0.06, offset: random() })
+  }
+}
+
+function size() {
+  const scale = Math.min(devicePixelRatio || 1, 2)
+  w = Math.floor(innerWidth * scale)
+  h = Math.floor(innerHeight * scale)
+  c.width = w
+  c.height = h
+  unit = Math.max(28, Math.min(w, h) / 21)
+  build()
+}
+addEventListener('resize', size)
+size()
+
+function pointAt(track, progress) {
+  const last = track.points.length - 1
+  const scaled = Math.max(0, Math.min(1, progress)) * last
+  const index = Math.min(last - 1, Math.floor(scaled))
+  const part = scaled - index
+  const from = track.points[index]
+  const to = track.points[index + 1]
+  return { x: (from.x + (to.x - from.x) * part) * unit, y: (from.y + (to.y - from.y) * part) * unit }
+}
+
+function frame(now) {
+  const seconds = (now || 0) / 1000
+  g.fillStyle = '#04110c'
+  g.fillRect(0, 0, w, h)
+  g.lineCap = 'round'
+  g.lineJoin = 'round'
+
+  // The board: a wide soft line under a thin bright one, so the tracks read at a glance.
+  const passes = [
+    { width: 0.2, colour: 'rgba(20, 184, 166, 0.08)' },
+    { width: 0.05, colour: 'rgba(94, 234, 212, 0.3)' },
+  ]
+  for (const pass of passes) {
+    g.lineWidth = Math.max(1, unit * pass.width)
+    g.strokeStyle = pass.colour
+    g.beginPath()
+    for (const track of tracks) {
+      g.moveTo(track.points[0].x * unit, track.points[0].y * unit)
+      for (let i = 1; i < track.points.length; i += 1) {
+        g.lineTo(track.points[i].x * unit, track.points[i].y * unit)
+      }
+    }
+    g.stroke()
+  }
+
+  g.fillStyle = 'rgba(94, 234, 212, 0.22)'
+  for (const track of tracks) {
+    for (const point of track.points) {
+      g.beginPath()
+      g.arc(point.x * unit, point.y * unit, unit * 0.07, 0, Math.PI * 2)
+      g.fill()
+    }
+  }
+
+  // A pulse is a bright head with a short trail behind it, so it can be seen moving.
+  for (const track of tracks) {
+    const head = ((seconds * track.speed + track.offset) % 1 + 1) % 1
+    for (let lag = 6; lag >= 0; lag -= 1) {
+      const back = head - lag * 0.011
+      if (back < 0) continue
+      const spot = pointAt(track, back)
+      const fade = 1 - lag / 7
+      g.fillStyle = 'rgba(167, 243, 208, ' + (0.45 * fade * fade).toFixed(3) + ')'
+      g.beginPath()
+      g.arc(spot.x, spot.y, Math.max(1, unit * 0.05 * fade), 0, Math.PI * 2)
+      g.fill()
+    }
+    const tip = pointAt(track, head)
+    const glow = g.createRadialGradient(tip.x, tip.y, 0, tip.x, tip.y, unit * 0.9)
+    glow.addColorStop(0, 'rgba(209, 250, 229, 0.5)')
+    glow.addColorStop(0.35, 'rgba(45, 212, 191, 0.2)')
+    glow.addColorStop(1, 'rgba(45, 212, 191, 0)')
+    g.fillStyle = glow
+    g.beginPath()
+    g.arc(tip.x, tip.y, unit * 0.9, 0, Math.PI * 2)
+    g.fill()
+    g.fillStyle = 'rgba(236, 254, 255, 0.92)'
+    g.beginPath()
+    g.arc(tip.x, tip.y, Math.max(1.5, unit * 0.07), 0, Math.PI * 2)
+    g.fill()
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

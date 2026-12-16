@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>String lights</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #08070b; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Two sagging wires with warm bulbs that glow softly and blink in turn.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0
+let h = 0
+
+function size() {
+  const scale = devicePixelRatio || 1
+  w = Math.floor(innerWidth * scale)
+  h = Math.floor(innerHeight * scale)
+  c.width = w
+  c.height = h
+}
+addEventListener('resize', size)
+size()
+
+const wires = [
+  { from: [-0.04, 0.1], to: [1.04, 0.16], sag: 0.26, count: 18 },
+  { from: [-0.04, 0.34], to: [1.04, 0.28], sag: 0.2, count: 15 },
+]
+
+function pointOn(wire, f) {
+  const x = (wire.from[0] + (wire.to[0] - wire.from[0]) * f) * w
+  const base = (wire.from[1] + (wire.to[1] - wire.from[1]) * f) * h
+  const sag = Math.sin(f * Math.PI) * wire.sag * h
+  return { x: x, y: base + sag }
+}
+
+function frame(now) {
+  const t = now * 0.001
+  const back = g.createLinearGradient(0, 0, 0, h)
+  back.addColorStop(0, '#0a0810')
+  back.addColorStop(0.5, '#100c14')
+  back.addColorStop(1, '#060509')
+  g.fillStyle = back
+  g.fillRect(0, 0, w, h)
+
+  const unit = Math.min(w, h)
+  for (const wire of wires) {
+    g.beginPath()
+    for (let i = 0; i <= 40; i += 1) {
+      const point = pointOn(wire, i / 40)
+      if (i === 0) g.moveTo(point.x, point.y)
+      else g.lineTo(point.x, point.y)
+    }
+    g.lineWidth = Math.max(1, unit * 0.0018)
+    g.strokeStyle = 'rgba(120, 108, 96, 0.5)'
+    g.stroke()
+
+    for (let i = 0; i < wire.count; i += 1) {
+      const f = (i + 0.5) / wire.count
+      const point = pointOn(wire, f)
+      const blink = 0.62 + 0.38 * Math.sin(t * 1.1 + i * 0.8 + wire.sag * 10)
+      const warm = i % 3 === 0
+      const colour = warm ? [255, 196, 120] : [255, 224, 170]
+      g.beginPath()
+      g.arc(point.x, point.y, unit * 0.022, 0, Math.PI * 2)
+      const halo = g.createRadialGradient(point.x, point.y, 0, point.x, point.y, unit * 0.022)
+      halo.addColorStop(0, 'rgba(' + colour[0] + ', ' + colour[1] + ', ' + colour[2] + ', ' + (0.3 * blink).toFixed(3) + ')')
+      halo.addColorStop(1, 'rgba(' + colour[0] + ', ' + colour[1] + ', ' + colour[2] + ', 0)')
+      g.fillStyle = halo
+      g.fill()
+      g.beginPath()
+      g.arc(point.x, point.y, unit * 0.0065, 0, Math.PI * 2)
+      g.fillStyle = 'rgba(' + colour[0] + ', ' + colour[1] + ', ' + colour[2] + ', ' + (0.55 + blink * 0.45).toFixed(3) + ')'
+      g.fill()
+    }
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

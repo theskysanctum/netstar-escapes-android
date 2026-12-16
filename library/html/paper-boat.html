@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Paper boat</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #070b10; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// A folded paper boat rides slow water, bobbing and leaving a thin, broken reflection.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0, water = null
+function size() {
+  const scale = devicePixelRatio || 1
+  w = innerWidth
+  h = innerHeight
+  c.width = Math.floor(w * scale)
+  c.height = Math.floor(h * scale)
+  g.setTransform(scale, 0, 0, scale, 0, 0)
+  water = g.createLinearGradient(0, h * 0.42, 0, h)
+  water.addColorStop(0, '#0c151d')
+  water.addColorStop(1, '#05080c')
+}
+addEventListener('resize', size)
+size()
+
+function boat(x, y, scale, tilt, alpha) {
+  g.save()
+  g.translate(x, y)
+  g.rotate(tilt)
+  g.scale(scale, scale)
+  g.globalAlpha = alpha
+  g.fillStyle = '#d8d2c4'
+  g.beginPath()
+  g.moveTo(-82, -14)
+  g.lineTo(82, -14)
+  g.lineTo(44, 20)
+  g.lineTo(-44, 20)
+  g.closePath()
+  g.fill()
+  g.fillStyle = '#efe9dc'
+  g.beginPath()
+  g.moveTo(-6, -14)
+  g.lineTo(-6, -92)
+  g.lineTo(-62, -14)
+  g.closePath()
+  g.fill()
+  g.fillStyle = '#cfc7b8'
+  g.beginPath()
+  g.moveTo(6, -14)
+  g.lineTo(6, -96)
+  g.lineTo(58, -14)
+  g.closePath()
+  g.fill()
+  g.strokeStyle = 'rgba(60, 58, 52, 0.35)'
+  g.lineWidth = 1.4
+  g.beginPath()
+  g.moveTo(0, -14)
+  g.lineTo(0, -96)
+  g.stroke()
+  g.restore()
+}
+
+function ripples(t) {
+  g.strokeStyle = 'rgba(150, 176, 190, 0.10)'
+  g.lineWidth = 1
+  for (let i = 0; i < 26; i += 1) {
+    const y = h * 0.44 + (i / 26) * h * 0.56
+    const drift = Math.sin(t * 0.0004 + i * 0.9) * 26
+    g.beginPath()
+    g.moveTo(w * 0.06 + drift, y)
+    g.lineTo(w * 0.94 + drift * 0.6, y)
+    g.stroke()
+  }
+}
+
+let last = 0
+function frame(now) {
+  const t = Number(now) || 0
+  const dt = last ? Math.min(64, t - last) : 16
+  last = t
+  const sky = g.createLinearGradient(0, 0, 0, h * 0.45)
+  sky.addColorStop(0, '#0a1016')
+  sky.addColorStop(1, '#101c26')
+  g.fillStyle = sky
+  g.fillRect(0, 0, w, h * 0.45)
+  g.fillStyle = water
+  g.fillRect(0, h * 0.42, w, h * 0.58)
+  ripples(t)
+  const scale = Math.max(0.6, Math.min(1.6, h / 800))
+  const bob = Math.sin(t * 0.0008) * 4
+  const tilt = Math.sin(t * 0.0006) * 0.028
+  const x = w * 0.5
+  const y = h * 0.56 + bob
+  boat(x, y, scale, tilt, 0.22)
+  boat(x, y, scale, tilt, 1)
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+
+</script>
+</body>
+</html>

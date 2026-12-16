@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Rain room</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #05070b; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0
+function size() {
+  const d = Math.min(2, devicePixelRatio || 1)
+  w = Math.floor(innerWidth * d)
+  h = Math.floor(innerHeight * d)
+  c.width = w
+  c.height = h
+}
+addEventListener('resize', size)
+size()
+
+// Drops cling to the glass, then slide down and leave a wet trail. Two that touch become one.
+const drops = []
+function makeDrop(fromTop) {
+  return {
+    x: Math.random() * w,
+    y: fromTop ? -30 : Math.random() * h,
+    r: 1.1 + Math.random() * 3.2,
+    v: 0,
+    wobble: Math.random() * 6.28,
+    stuck: Math.random() * 1.4,
+  }
+}
+for (let i = 0; i < 150; i += 1) drops.push(makeDrop(false))
+
+function merge() {
+  for (let i = 0; i < drops.length; i += 1) {
+    for (let j = i + 1; j < drops.length; j += 1) {
+      const a = drops[i]
+      const b = drops[j]
+      const dx = a.x - b.x
+      const dy = a.y - b.y
+      const reach = a.r + b.r
+      if (dx * dx + dy * dy < reach * reach) {
+        a.r = Math.min(7, Math.sqrt(a.r * a.r + b.r * b.r))
+        a.y = (a.y + b.y) / 2
+        drops.splice(j, 1)
+        j -= 1
+      }
+    }
+  }
+}
+
+let tick = 0
+function frame() {
+  tick += 1
+  // The room behind the glass: a cold night, and one warm lamp off to the right.
+  const back = g.createLinearGradient(0, 0, 0, h)
+  back.addColorStop(0, "#0a1018")
+  back.addColorStop(1, "#05070b")
+  g.fillStyle = back
+  g.fillRect(0, 0, w, h)
+  const lamp = g.createRadialGradient(w * 0.78, h * 0.3, 0, w * 0.78, h * 0.3, Math.max(w, h) * 0.45)
+  lamp.addColorStop(0, "rgba(255, 182, 112, 0.24)")
+  lamp.addColorStop(0.4, "rgba(255, 168, 100, 0.10)")
+  lamp.addColorStop(1, "rgba(255, 160, 90, 0)")
+  g.fillStyle = lamp
+  g.fillRect(0, 0, w, h)
+
+  for (const d of drops) {
+    d.stuck -= 0.016
+    if (d.stuck > 0) {
+      d.wobble += 0.01
+    } else {
+      d.v = Math.min(3.4, d.v + 0.016 * d.r)
+      d.y += d.v
+      d.wobble += 0.05
+      d.x += Math.sin(d.wobble) * 0.25
+      if (Math.random() < 0.002) { d.v = 0.2; d.stuck = 0.6 + Math.random() * 1.8 }
+    }
+    if (d.y - d.r * 2 > h) {
+      d.x = Math.random() * w
+      d.y = -30
+      d.r = 1.1 + Math.random() * 3.2
+      d.v = 0
+      d.stuck = Math.random() * 1.2
+    }
+    if (d.x < -12) d.x = w + 12
+    if (d.x > w + 12) d.x = -12
+    const trail = Math.min(h * 0.16, d.v * d.r * 12)
+    if (trail > 2) {
+      const streak = g.createLinearGradient(0, d.y - trail, 0, d.y)
+      streak.addColorStop(0, "rgba(170, 205, 240, 0)")
+      streak.addColorStop(1, "rgba(190, 222, 250, 0.24)")
+      g.strokeStyle = streak
+      g.lineWidth = Math.max(1, d.r * 0.9)
+      g.beginPath()
+      g.moveTo(d.x, d.y - trail)
+      g.lineTo(d.x, d.y)
+      g.stroke()
+    }
+    g.beginPath()
+    g.ellipse(d.x, d.y, d.r, d.r * 1.35, 0, 0, Math.PI * 2)
+    g.fillStyle = "rgba(170, 205, 240, 0.30)"
+    g.fill()
+    g.beginPath()
+    g.ellipse(d.x - d.r * 0.3, d.y - d.r * 0.5, d.r * 0.3, d.r * 0.45, 0, 0, Math.PI * 2)
+    g.fillStyle = "rgba(235, 246, 255, 0.6)"
+    g.fill()
+  }
+  if (tick % 24 === 0) merge()
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

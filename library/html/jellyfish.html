@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Jellyfish</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #02060f; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Soft jellyfish that drift upward on a dark blue field, their bells pulsing slowly.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0
+let sea = null
+const jellies = []
+function paintSea() {
+  const off = document.createElement('canvas')
+  off.width = Math.max(1, Math.floor(w))
+  off.height = Math.max(1, Math.floor(h))
+  const sg = off.getContext('2d')
+  const grad = sg.createLinearGradient(0, 0, 0, off.height)
+  grad.addColorStop(0, '#040a18')
+  grad.addColorStop(0.55, '#061426')
+  grad.addColorStop(1, '#010309')
+  sg.fillStyle = grad
+  sg.fillRect(0, 0, off.width, off.height)
+  const halo = sg.createRadialGradient(off.width * 0.5, off.height * 0.2, 0, off.width * 0.5, off.height * 0.2, off.width * 0.75)
+  halo.addColorStop(0, 'rgba(40, 110, 180, 0.16)')
+  halo.addColorStop(1, 'rgba(4, 10, 24, 0)')
+  sg.fillStyle = halo
+  sg.fillRect(0, 0, off.width, off.height)
+  return off
+}
+function size() {
+  const s = devicePixelRatio || 1
+  w = innerWidth
+  h = innerHeight
+  c.width = Math.floor(w * s)
+  c.height = Math.floor(h * s)
+  g.setTransform(s, 0, 0, s, 0, 0)
+  sea = paintSea()
+  jellies.length = 0
+  for (let i = 0; i < 3; i += 1) {
+    jellies.push({
+      x: (0.22 + i * 0.3) * w + (Math.random() - 0.5) * w * 0.12,
+      y: Math.random() * h,
+      r: Math.min(w, h) * (0.06 + Math.random() * 0.05),
+      speed: 6 + Math.random() * 10,
+      phase: Math.random() * 6,
+      brand: 0.9 + Math.random() * 0.2,
+    })
+  }
+}
+addEventListener('resize', size)
+size()
+function tentacles(x, y, r, phase, alpha) {
+  g.strokeStyle = 'rgba(150, 226, 255, ' + (alpha * 0.4).toFixed(3) + ')'
+  g.lineWidth = Math.max(1, r * 0.045)
+  for (let k = -2; k <= 2; k += 1) {
+    const sx = x + k * r * 0.34
+    g.beginPath()
+    g.moveTo(sx, y + r * 0.14)
+    for (let step = 1; step <= 6; step += 1) {
+      const yy = y + r * 0.14 + step * r * 0.4
+      const xx = sx + Math.sin(phase + step * 0.65 + k) * r * 0.24
+      g.lineTo(xx, yy)
+    }
+    g.stroke()
+  }
+}
+function bell(x, y, r, phase, alpha, tint) {
+  const glow = g.createRadialGradient(x, y, r * 0.2, x, y, r * 2.3)
+  glow.addColorStop(0, 'rgba(120, 226, 255, ' + (alpha * 0.42).toFixed(3) + ')')
+  glow.addColorStop(1, 'rgba(50, 130, 210, 0)')
+  g.fillStyle = glow
+  g.beginPath()
+  g.arc(x, y, r * 2.3, 0, Math.PI * 2)
+  g.fill()
+  g.beginPath()
+  g.arc(x, y, r, Math.PI, Math.PI * 2)
+  g.quadraticCurveTo(x + r * 0.62, y + r * 0.34, x + Math.sin(phase * 2) * r * 0.18, y + r * 0.15)
+  g.quadraticCurveTo(x - r * 0.62, y + r * 0.34, x - r, y)
+  g.closePath()
+  const body = g.createLinearGradient(x, y - r, x, y + r * 0.3)
+  body.addColorStop(0, 'rgba(230, 250, 255, ' + (alpha * tint).toFixed(3) + ')')
+  body.addColorStop(1, 'rgba(110, 200, 255, ' + (alpha * 0.32).toFixed(3) + ')')
+  g.fillStyle = body
+  g.fill()
+}
+let last = 0
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0)
+  last = now
+  g.globalCompositeOperation = 'source-over'
+  g.drawImage(sea, 0, 0, w, h)
+  g.globalCompositeOperation = 'lighter'
+  const t = now * 0.001
+  for (let i = 0; i < jellies.length; i += 1) {
+    const j = jellies[i]
+    j.y -= j.speed * dt
+    j.x += Math.sin(t * 0.3 + j.phase) * 12 * dt
+    if (j.y < -j.r * 4) {
+      j.y = h + j.r * 4
+      j.x = 0.15 * w + Math.random() * w * 0.7
+    }
+    const pulse = 1 + Math.sin(t * 1.1 + j.phase) * 0.07
+    const alpha = 0.5 + Math.sin(t * 0.7 + j.phase) * 0.12
+    tentacles(j.x, j.y + j.r * 0.1 * pulse, j.r * pulse, t * 1.2 + j.phase, alpha)
+    bell(j.x, j.y, j.r * pulse, t * 0.9 + j.phase, alpha, j.brand)
+  }
+  g.globalCompositeOperation = 'source-over'
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

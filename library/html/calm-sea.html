@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Calm sea</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #04060c; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// A still sea at night: a low moon, a path of light on the water, and slow waves.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0
+function size() {
+  const s = devicePixelRatio || 1
+  w = innerWidth
+  h = innerHeight
+  c.width = Math.floor(w * s)
+  c.height = Math.floor(h * s)
+  g.setTransform(s, 0, 0, s, 0, 0)
+}
+addEventListener('resize', size)
+size()
+function stamp(x, y, r) {
+  const glow = g.createRadialGradient(x, y, r * 0.3, x, y, r * 5)
+  glow.addColorStop(0, 'rgba(198, 224, 255, 0.42)')
+  glow.addColorStop(1, 'rgba(198, 224, 255, 0)')
+  g.fillStyle = glow
+  g.beginPath()
+  g.arc(x, y, r * 5, 0, Math.PI * 2)
+  g.fill()
+}
+function frame(now) {
+  const t = now * 0.00006
+  const horizon = h * 0.55
+  const mx = w * 0.74
+  const my = h * 0.2
+  const mr = Math.max(16, Math.min(w, h) * 0.045)
+  const sky = g.createLinearGradient(0, 0, 0, horizon)
+  sky.addColorStop(0, '#04060e')
+  sky.addColorStop(0.7, '#0a1524')
+  sky.addColorStop(1, '#122338')
+  g.fillStyle = sky
+  g.fillRect(0, 0, w, horizon)
+  stamp(mx, my, mr)
+  g.fillStyle = 'rgba(238, 246, 255, 0.95)'
+  g.beginPath()
+  g.arc(mx, my, mr, 0, Math.PI * 2)
+  g.fill()
+  const sea = g.createLinearGradient(0, horizon, 0, h)
+  sea.addColorStop(0, '#0b1a2b')
+  sea.addColorStop(1, '#02050a')
+  g.fillStyle = sea
+  g.fillRect(0, horizon, w, h - horizon)
+  const gx = g.createLinearGradient(0, horizon, 0, h)
+  gx.addColorStop(0, 'rgba(150, 190, 235, 0.16)')
+  gx.addColorStop(1, 'rgba(150, 190, 235, 0)')
+  g.fillStyle = gx
+  g.fillRect(0, horizon, w, h - horizon)
+  // The moon's path: a soft column of light, made of short strokes that widen and dim as they come
+  // toward the viewer, so it reads as light on water rather than one thin line.
+  g.globalCompositeOperation = 'lighter'
+  // A soft glow spreading down the water from the moon, drawn as a stretched circle so its sides
+  // fade out instead of ending on a straight edge.
+  g.save()
+  g.translate(mx, horizon)
+  g.scale(1, 2.4)
+  const pathGlow = g.createRadialGradient(0, 0, 0, 0, 0, w * 0.2)
+  pathGlow.addColorStop(0, 'rgba(190, 216, 250, 0.26)')
+  pathGlow.addColorStop(0.5, 'rgba(160, 194, 240, 0.1)')
+  pathGlow.addColorStop(1, 'rgba(140, 176, 232, 0)')
+  g.fillStyle = pathGlow
+  g.beginPath()
+  g.arc(0, 0, w * 0.2, 0, Math.PI * 2)
+  g.fill()
+  g.restore()
+  for (let i = 0; i < 64; i += 1) {
+    const depth = i / 63
+    const y = horizon + depth * (h - horizon)
+    const sway = Math.sin(t * 1.5 + i * 0.42) * (2 + depth * 24)
+    const width = (w * 0.012 + depth * w * 0.15) * (0.7 + 0.5 * Math.abs(Math.sin(i * 1.7 + t * 2)))
+    const alpha = 0.34 * (1 - depth * 0.85)
+    g.fillStyle = 'rgba(214, 232, 255, ' + alpha.toFixed(3) + ')'
+    g.fillRect(mx + sway - width / 2, y, width, 1.4 + depth * 2.2)
+    // A second, dimmer stroke beside it keeps the column from looking like one ribbon.
+    g.fillStyle = 'rgba(180, 208, 246, ' + (alpha * 0.45).toFixed(3) + ')'
+    g.fillRect(mx + sway - width * 0.9, y + 2, width * 0.7, 1.2 + depth * 1.6)
+  }
+  g.globalCompositeOperation = 'source-over'
+  for (let i = 0; i < 24; i += 1) {
+    const y = horizon + ((i + 1) / 25) * (h - horizon)
+    g.beginPath()
+    for (let x = 0; x <= w; x += 26) {
+      const yy = y + Math.sin(x * 0.006 + t * 1.4 + i) * (2 + i * 0.3)
+      if (x === 0) g.moveTo(x, yy)
+      else g.lineTo(x, yy)
+    }
+    g.strokeStyle = 'rgba(120, 168, 214, ' + (0.04 + i * 0.003).toFixed(3) + ')'
+    g.lineWidth = 1
+    g.stroke()
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

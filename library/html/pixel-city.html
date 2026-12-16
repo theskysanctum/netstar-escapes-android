@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Pixel city</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #05060c; } canvas { image-rendering: pixelated; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// A skyline drawn in pixels, with a few windows switching on and off.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0
+let h = 0
+let px = 4
+let buildings = []
+
+function make() {
+  let seed = 20260113
+  const rnd = () => {
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    return seed / 2147483648
+  }
+  const cols = Math.max(24, Math.floor(w / px))
+  const groundRow = Math.floor(h / px)
+  buildings = []
+  let column = 0
+  while (column < cols) {
+    const width = 3 + Math.floor(rnd() * 7)
+    const tall = 20 + Math.floor(rnd() * 52)
+    buildings.push({
+      column: column,
+      width: width,
+      top: groundRow - tall,
+      windows: rnd() > 0.35,
+      seed: Math.floor(rnd() * 1000),
+    })
+    column += width + (rnd() > 0.7 ? 1 : 0)
+  }
+}
+
+function size() {
+  const scale = devicePixelRatio || 1
+  w = Math.floor(innerWidth * scale)
+  h = Math.floor(innerHeight * scale)
+  c.width = w
+  c.height = h
+  px = Math.max(2, Math.round(Math.min(w, h) / 190))
+  make()
+}
+addEventListener('resize', size)
+size()
+
+function frame(now) {
+  const t = now * 0.001
+  const sky = g.createLinearGradient(0, 0, 0, h)
+  sky.addColorStop(0, '#070a18')
+  sky.addColorStop(0.65, '#0d1428')
+  sky.addColorStop(1, '#141a30')
+  g.fillStyle = sky
+  g.fillRect(0, 0, w, h)
+
+  const cols = Math.max(24, Math.floor(w / px))
+  const groundRow = Math.floor(h / px)
+  for (const block of buildings) {
+    const x = block.column * px
+    const width = block.width * px
+    g.fillStyle = '#0a0d1a'
+    g.fillRect(x, block.top * px, width, (groundRow - block.top) * px)
+    g.fillStyle = '#111730'
+    g.fillRect(x, block.top * px, width, px)
+
+    if (!block.windows) continue
+    for (let wy = block.top + 2; wy < groundRow - 1; wy += 3) {
+      for (let wx = block.column + 1; wx < block.column + block.width - 1; wx += 2) {
+        const shine = Math.sin(t * 0.5 + (wx * 7 + wy * 13 + block.seed) * 0.7)
+        if (shine < 0.15) continue
+        const warm = (wx + wy + block.seed) % 5 === 0
+        g.fillStyle = warm ? 'rgba(255, 214, 130, ' + (0.35 + shine * 0.5).toFixed(3) + ')' : 'rgba(140, 190, 255, ' + (0.2 + shine * 0.45).toFixed(3) + ')'
+        g.fillRect(wx * px, wy * px, px, px)
+      }
+    }
+  }
+
+  g.fillStyle = '#04060c'
+  g.fillRect(0, groundRow * px, cols * px + px, px)
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

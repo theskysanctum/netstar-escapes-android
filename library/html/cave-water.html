@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Cave water</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #03060a; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// A dark cave: rough rock frames a dim chamber, a still pool lies at the bottom, and one narrow
+// shaft of daylight falls into it with motes drifting in the beam.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let W = 0, H = 0
+
+function size() {
+  const scale = Math.min(2, devicePixelRatio || 1)
+  W = innerWidth
+  H = innerHeight
+  c.width = Math.floor(W * scale)
+  c.height = Math.floor(H * scale)
+  g.setTransform(scale, 0, 0, scale, 0, 0)
+}
+addEventListener('resize', size)
+size()
+
+// A rough edge, built from a few slow waves so the rock never reads as a straight line.
+function wobble(t, phase) {
+  return (
+    Math.sin(t * 7.3 + phase) * 0.022 +
+    Math.sin(t * 19.1 + phase * 1.7) * 0.011 +
+    Math.sin(t * 41.7 + phase * 2.3) * 0.006 +
+    Math.sin(t * 97.3 + phase) * 0.003
+  )
+}
+
+function wallPoints(side) {
+  const points = []
+  const steps = 90
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps
+    const base = side === 'left' ? 0.2 : 0.8
+    const lean = side === 'left' ? 0.05 * (1 - t) : -0.05 * (1 - t)
+    points.push([(base + lean + wobble(t, side === 'left' ? 0.6 : 2.4)) * W, t * H])
+  }
+  return points
+}
+
+function ceilingPoints() {
+  const points = []
+  const steps = 70
+  for (let i = 0; i <= steps; i += 1) {
+    const t = i / steps
+    points.push([t * W, (0.075 + wobble(t, 4.1) * 1.6) * H])
+  }
+  return points
+}
+
+const leftWall = wallPoints('left')
+const rightWall = wallPoints('right')
+const ceiling = ceilingPoints()
+
+const motes = []
+for (let i = 0; i < 46; i += 1) {
+  motes.push({ x: Math.random(), y: Math.random(), s: 0.5 + Math.random() * 1.3, v: 0.006 + Math.random() * 0.016, p: Math.random() * Math.PI * 2 })
+}
+
+let last = 0
+function frame(now) {
+  const dt = last ? Math.min(0.06, (now - last) / 1000) : 0.016
+  last = now
+  const pool = H * 0.68
+  const breath = 0.6 + 0.4 * Math.sin(now * 0.00026)
+
+  // The chamber behind the rock: dim blue-grey, lighter where the light gathers.
+  const back = g.createLinearGradient(0, 0, 0, H)
+  back.addColorStop(0, '#0a1520')
+  back.addColorStop(0.5, '#0c1a26')
+  back.addColorStop(1, '#050c14')
+  g.fillStyle = back
+  g.fillRect(0, 0, W, H)
+
+  const gather = g.createRadialGradient(W * 0.5, pool * 0.55, 0, W * 0.5, pool * 0.55, W * 0.5)
+  gather.addColorStop(0, 'rgba(120, 168, 205, ' + (0.3 * breath).toFixed(3) + ')')
+  gather.addColorStop(1, 'rgba(120, 168, 205, 0)')
+  g.fillStyle = gather
+  g.fillRect(0, 0, W, pool)
+
+  // The shaft: narrow at the ceiling, wider where it meets the water, soft at the edges.
+  const beam = g.createLinearGradient(0, 0, 0, pool)
+  beam.addColorStop(0, 'rgba(206, 232, 250, ' + (0.34 * breath).toFixed(3) + ')')
+  beam.addColorStop(0.65, 'rgba(186, 218, 244, ' + (0.16 * breath).toFixed(3) + ')')
+  beam.addColorStop(1, 'rgba(170, 205, 235, ' + (0.05 * breath).toFixed(3) + ')')
+  g.save()
+  g.filter = 'blur(14px)'
+  g.fillStyle = beam
+  g.beginPath()
+  g.moveTo(W * 0.47, 0)
+  g.lineTo(W * 0.53, 0)
+  g.lineTo(W * 0.6, pool)
+  g.lineTo(W * 0.4, pool)
+  g.closePath()
+  g.fill()
+  g.restore()
+
+  // The pool: still black water, with the light caught on it and slow rings spreading out.
+  const water = g.createLinearGradient(0, pool, 0, H)
+  water.addColorStop(0, '#0a1824')
+  water.addColorStop(0.4, '#050d16')
+  water.addColorStop(1, '#02050a')
+  g.fillStyle = water
+  g.fillRect(0, pool, W, H - pool)
+
+  // The light stays on the water: the glow is clipped to the pool, so it never rises above the
+  // waterline as a bright lens.
+  g.save()
+  g.beginPath()
+  g.rect(0, pool, W, H - pool)
+  g.clip()
+  g.translate(W * 0.5, pool + H * 0.06)
+  g.scale(1, 0.28)
+  const lit = g.createRadialGradient(0, 0, 0, 0, 0, W * 0.3)
+  lit.addColorStop(0, 'rgba(186, 220, 244, ' + (0.3 * breath).toFixed(3) + ')')
+  lit.addColorStop(0.55, 'rgba(186, 220, 244, ' + (0.12 * breath).toFixed(3) + ')')
+  lit.addColorStop(1, 'rgba(186, 220, 244, 0)')
+  g.fillStyle = lit
+  g.beginPath()
+  g.arc(0, 0, W * 0.3, 0, Math.PI * 2)
+  g.fill()
+  g.restore()
+
+  g.lineWidth = 1
+  for (let i = 0; i < 5; i += 1) {
+    const y = pool + H * 0.03 + i * H * 0.05
+    const spread = W * (0.12 + i * 0.035)
+    g.strokeStyle = 'rgba(170, 208, 236, ' + (0.1 - i * 0.014).toFixed(3) + ')'
+    g.beginPath()
+    g.ellipse(W * 0.5, y, spread, 2.5 + i * 1.5, 0, 0, Math.PI * 2)
+    g.stroke()
+  }
+
+  // Motes drift up inside the beam only.
+  for (const m of motes) {
+    m.y -= m.v * dt
+    if (m.y < 0.02) m.y = 1
+    const spread = 0.04 + m.y * 0.08
+    const x = W * (0.5 + (m.x - 0.5) * spread * 2) + Math.sin(now * 0.0004 + m.p) * 5
+    const y = (0.05 + m.y * 0.9) * pool
+    g.fillStyle = 'rgba(214, 238, 255, ' + (0.28 + 0.2 * Math.sin(now * 0.0009 + m.p)).toFixed(3) + ')'
+    g.beginPath()
+    g.arc(x, y, m.s, 0, Math.PI * 2)
+    g.fill()
+  }
+
+  // The rock, drawn last so it sits in front of the light. It is nearly black, so the chamber and
+  // the beam stay the only bright things on the screen.
+  const rock = g.createLinearGradient(0, 0, 0, H)
+  rock.addColorStop(0, '#02040a')
+  rock.addColorStop(1, '#010204')
+  g.fillStyle = rock
+
+  g.beginPath()
+  g.moveTo(0, 0)
+  for (const point of leftWall) g.lineTo(point[0], point[1])
+  g.lineTo(0, H)
+  g.closePath()
+  g.fill()
+
+  g.beginPath()
+  g.moveTo(W, 0)
+  for (const point of rightWall) g.lineTo(point[0], point[1])
+  g.lineTo(W, H)
+  g.closePath()
+  g.fill()
+
+  g.beginPath()
+  g.moveTo(0, 0)
+  for (const point of ceiling) g.lineTo(point[0], point[1])
+  g.lineTo(W, 0)
+  g.closePath()
+  g.fill()
+
+  // A little texture on the rock: darker hollows, so the walls are not flat.
+  for (let i = 0; i < 26; i += 1) {
+    const side = i % 2 === 0 ? 0 : 1
+    const t = (i * 0.137) % 1
+    const x = (side === 0 ? 0.02 + t * 0.16 : 0.82 + t * 0.16) * W
+    const y = (0.1 + ((i * 0.271) % 0.85)) * H
+    const r = 18 + ((i * 37) % 46)
+    const shade = g.createRadialGradient(x, y, 0, x, y, r)
+    shade.addColorStop(0, 'rgba(0, 0, 0, 0.5)')
+    shade.addColorStop(1, 'rgba(0, 0, 0, 0)')
+    g.fillStyle = shade
+    g.beginPath()
+    g.arc(x, y, r, 0, Math.PI * 2)
+    g.fill()
+  }
+
+  // A thin rim of light where the rock meets the beam, and along the water's edge.
+  g.strokeStyle = 'rgba(160, 204, 238, ' + (0.18 * breath).toFixed(3) + ')'
+  g.lineWidth = 1.6
+  g.beginPath()
+  leftWall.forEach((point, index) => {
+    if (index < 26 || index > 58) return
+    if (index === 26) g.moveTo(point[0], point[1])
+    else g.lineTo(point[0], point[1])
+  })
+  g.stroke()
+  g.beginPath()
+  rightWall.forEach((point, index) => {
+    if (index < 26 || index > 58) return
+    if (index === 26) g.moveTo(point[0], point[1])
+    else g.lineTo(point[0], point[1])
+  })
+  g.stroke()
+  g.beginPath()
+  g.moveTo(W * 0.2, pool + 1)
+  g.lineTo(W * 0.8, pool + 1)
+  g.stroke()
+
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+
+</script>
+</body>
+</html>

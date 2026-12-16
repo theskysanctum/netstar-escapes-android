@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Moonrise</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #04060e; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// A low moon over a dark plain, with thin cloud bands drifting past it.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0
+let h = 0
+let moon = { x: 0, y: 0, r: 0 }
+const clouds = []
+const craters = [[-0.32, -0.18, 0.16], [0.18, -0.3, 0.11], [0.28, 0.22, 0.13], [-0.1, 0.36, 0.09], [0.02, 0.02, 0.2]]
+
+function size() {
+  const scale = devicePixelRatio || 1
+  w = Math.floor(innerWidth * scale)
+  h = Math.floor(innerHeight * scale)
+  c.width = w
+  c.height = h
+  moon = { x: w * 0.62, y: h * 0.6, r: Math.min(w, h) * 0.16 }
+  clouds.length = 0
+  for (let i = 0; i < 7; i += 1) {
+    clouds.push({
+      x: Math.random() * w,
+      y: h * (0.14 + i * 0.07 + Math.random() * 0.03),
+      len: w * (0.24 + Math.random() * 0.3),
+      thick: h * (0.008 + Math.random() * 0.018),
+      speed: (10 + Math.random() * 16) * (i % 2 ? 1 : -1),
+      alpha: 0.05 + Math.random() * 0.09,
+    })
+  }
+}
+addEventListener('resize', size)
+size()
+
+function frame(now) {
+  const t = now * 0.001
+  const sky = g.createLinearGradient(0, 0, 0, h)
+  sky.addColorStop(0, '#04060e')
+  sky.addColorStop(0.6, '#0a1020')
+  sky.addColorStop(1, '#161d31')
+  g.fillStyle = sky
+  g.fillRect(0, 0, w, h)
+
+  const glow = g.createRadialGradient(moon.x, moon.y, moon.r * 0.5, moon.x, moon.y, moon.r * 4.2)
+  glow.addColorStop(0, 'rgba(214, 226, 255, 0.2)')
+  glow.addColorStop(1, 'rgba(214, 226, 255, 0)')
+  g.fillStyle = glow
+  g.fillRect(0, 0, w, h)
+
+  g.beginPath()
+  g.arc(moon.x, moon.y, moon.r, 0, Math.PI * 2)
+  g.fillStyle = '#e9edf8'
+  g.fill()
+
+  g.save()
+  g.beginPath()
+  g.arc(moon.x, moon.y, moon.r, 0, Math.PI * 2)
+  g.clip()
+  g.fillStyle = 'rgba(172, 182, 208, 0.34)'
+  for (const crater of craters) {
+    g.beginPath()
+    g.arc(moon.x + crater[0] * moon.r, moon.y + crater[1] * moon.r, crater[2] * moon.r, 0, Math.PI * 2)
+    g.fill()
+  }
+  g.restore()
+
+  for (const cloud of clouds) {
+    cloud.x += cloud.speed * 0.016
+    if (cloud.speed > 0 && cloud.x - cloud.len > w) cloud.x = -cloud.len
+    if (cloud.speed < 0 && cloud.x + cloud.len < 0) cloud.x = w + cloud.len
+    g.beginPath()
+    g.ellipse(cloud.x, cloud.y + Math.sin(t * 0.2 + cloud.y) * h * 0.004, cloud.len, cloud.thick, 0, 0, Math.PI * 2)
+    g.fillStyle = 'rgba(198, 210, 238, ' + cloud.alpha.toFixed(3) + ')'
+    g.fill()
+  }
+
+  const ground = g.createLinearGradient(0, h * 0.7, 0, h)
+  ground.addColorStop(0, 'rgba(6, 8, 14, 0)')
+  ground.addColorStop(0.35, 'rgba(5, 7, 12, 0.92)')
+  ground.addColorStop(1, '#03050a')
+  g.fillStyle = ground
+  g.fillRect(0, h * 0.7, w, h * 0.3)
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

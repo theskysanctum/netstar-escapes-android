@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Lava lamp</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #0a0608; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0, t = 0
+function size() {
+  const d = Math.min(2, devicePixelRatio || 1)
+  w = Math.floor(innerWidth * d)
+  h = Math.floor(innerHeight * d)
+  c.width = w
+  c.height = h
+}
+addEventListener('resize', size)
+size()
+
+// Warm blobs that rise and sink inside a tall glass shape.
+const blobs = []
+for (let i = 0; i < 7; i += 1) {
+  blobs.push({
+    phase: Math.random() * 6.28,
+    speed: 0.18 + Math.random() * 0.22,
+    amp: 0.18 + Math.random() * 0.16,
+    size: 0.10 + Math.random() * 0.09,
+    hue: 12 + Math.random() * 30,
+    drift: Math.random() * 6.28
+  })
+}
+
+function frame(now) {
+  t = (now || 0) * 0.001
+  g.fillStyle = "#0a0608"
+  g.fillRect(0, 0, w, h)
+
+  const glassW = Math.min(w * 0.23, h * 0.44)
+  const glassH = h * 0.8
+  const left = (w - glassW) / 2
+  const top = (h - glassH) / 2
+  const radius = glassW * 0.46
+
+  g.save()
+  g.beginPath()
+  g.roundRect(left, top, glassW, glassH, radius)
+  g.clip()
+
+  const fill = g.createLinearGradient(0, top, 0, top + glassH)
+  fill.addColorStop(0, "#47161a")
+  fill.addColorStop(0.45, "#8a2a16")
+  fill.addColorStop(1, "#3a0d10")
+  g.fillStyle = fill
+  g.fillRect(left, top, glassW, glassH)
+
+  g.globalCompositeOperation = "lighter"
+  for (const b of blobs) {
+    const y = top + glassH * (0.5 + Math.sin(t * b.speed + b.phase) * b.amp)
+    const x = left + glassW * (0.5 + Math.sin(t * b.speed * 0.6 + b.drift) * 0.16)
+    const r = Math.min(glassW, glassH) * b.size
+    const glow = g.createRadialGradient(x, y, 0, x, y, r)
+    glow.addColorStop(0, "hsla(" + b.hue + ", 100%, 74%, 0.85)")
+    glow.addColorStop(0.35, "hsla(" + (b.hue + 8) + ", 96%, 58%, 0.55)")
+    glow.addColorStop(0.7, "hsla(" + b.hue + ", 92%, 44%, 0.18)")
+    glow.addColorStop(1, "hsla(" + b.hue + ", 90%, 40%, 0)")
+    g.fillStyle = glow
+    g.beginPath()
+    g.arc(x, y, r, 0, Math.PI * 2)
+    g.fill()
+  }
+  g.globalCompositeOperation = "source-over"
+  g.restore()
+
+  // The glass rim, and the warm light it throws on the wall behind it.
+  g.beginPath()
+  g.roundRect(left, top, glassW, glassH, radius)
+  g.strokeStyle = "rgba(255, 190, 150, 0.22)"
+  g.lineWidth = 2
+  g.stroke()
+  const halo = g.createRadialGradient(w / 2, h * 0.55, glassW * 0.5, w / 2, h * 0.55, Math.max(w, h) * 0.62)
+  halo.addColorStop(0, "rgba(255, 120, 70, 0.16)")
+  halo.addColorStop(1, "rgba(255, 120, 70, 0)")
+  g.fillStyle = halo
+  g.fillRect(0, 0, w, h)
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

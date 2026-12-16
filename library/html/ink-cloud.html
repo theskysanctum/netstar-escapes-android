@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Ink cloud</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #e9eef1; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Ink blooms in pale water: dark lobes that spread, curl and fade without a trace.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0, bg = null
+function size() {
+  const scale = devicePixelRatio || 1
+  w = innerWidth
+  h = innerHeight
+  c.width = Math.floor(w * scale)
+  c.height = Math.floor(h * scale)
+  g.setTransform(scale, 0, 0, scale, 0, 0)
+  bg = g.createLinearGradient(0, 0, 0, h)
+  bg.addColorStop(0, '#f4f8fa')
+  bg.addColorStop(0.55, '#e6eef1')
+  bg.addColorStop(1, '#ccd9df')
+}
+addEventListener('resize', size)
+size()
+
+const clouds = []
+
+// One cloud is a handful of lobes that spread from a point and turn as they grow.
+function makeCloud(age) {
+  const lobes = []
+  const count = 9 + Math.floor(Math.random() * 4)
+  for (let i = 0; i < count; i += 1) {
+    lobes.push({
+      angle: (i / count) * Math.PI * 2 + Math.random() * 0.7,
+      reach: 0.22 + Math.random() * 0.5,
+      size: 0.28 + Math.random() * 0.34,
+      spin: (Math.random() - 0.5) * 0.5,
+      lift: (Math.random() - 0.5) * 0.5,
+    })
+  }
+  return {
+    x: w * (0.26 + Math.random() * 0.48),
+    y: h * (0.36 + Math.random() * 0.28),
+    radius: 14 + Math.random() * 10,
+    grow: 15 + Math.random() * 11,
+    span: 12 + Math.random() * 4,
+    rise: -3 - Math.random() * 4,
+    drift: (Math.random() - 0.5) * 9,
+    lobes: lobes,
+    age: age || 0,
+  }
+}
+
+for (const age of [0, 4.5, 9]) clouds.push(makeCloud(age))
+
+let last = 0
+function frame(now) {
+  const t = Number(now) || 0
+  const dt = last ? Math.min(64, t - last) : 16
+  last = t
+  const step = dt / 1000
+  g.globalCompositeOperation = 'source-over'
+  g.fillStyle = bg
+  g.fillRect(0, 0, w, h)
+  g.globalCompositeOperation = 'multiply'
+  for (let i = clouds.length - 1; i >= 0; i -= 1) {
+    const cloud = clouds[i]
+    cloud.age += step
+    if (cloud.age > cloud.span) {
+      clouds.splice(i, 1)
+      continue
+    }
+    const fadeIn = Math.min(1, cloud.age / 1.6)
+    const fadeOut = Math.min(1, (cloud.span - cloud.age) / 3.2)
+    const alpha = 0.62 * fadeIn * fadeOut
+    const radius = cloud.radius + cloud.grow * cloud.age
+    const cx = cloud.x + cloud.drift * cloud.age
+    const cy = cloud.y + cloud.rise * cloud.age
+    for (const lobe of cloud.lobes) {
+      const angle = lobe.angle + lobe.spin * cloud.age
+      const lx = cx + Math.cos(angle) * lobe.reach * radius
+      const ly = cy + Math.sin(angle) * lobe.reach * radius * 0.86 + lobe.lift * radius * 0.2
+      const lr = Math.max(6, lobe.size * radius)
+      const blob = g.createRadialGradient(lx, ly, 0, lx, ly, lr)
+      blob.addColorStop(0, 'rgba(5, 10, 17, ' + (alpha * 0.72) + ')')
+      blob.addColorStop(0.5, 'rgba(9, 17, 27, ' + (alpha * 0.28) + ')')
+      blob.addColorStop(1, 'rgba(14, 24, 35, 0)')
+      g.fillStyle = blob
+      g.beginPath()
+      g.arc(lx, ly, lr, 0, Math.PI * 2)
+      g.fill()
+    }
+    const core = g.createRadialGradient(cx, cy, 0, cx, cy, radius * 0.7)
+    core.addColorStop(0, 'rgba(3, 7, 12, ' + (alpha * 0.95) + ')')
+    core.addColorStop(1, 'rgba(8, 15, 24, 0)')
+    g.fillStyle = core
+    g.beginPath()
+    g.arc(cx, cy, radius * 0.7, 0, Math.PI * 2)
+    g.fill()
+    // Tendrils: thin curls that leave the cloud, the way ink trails in water.
+    g.save()
+    g.filter = 'blur(5px)'
+    g.strokeStyle = 'rgba(5, 11, 19, ' + (alpha * 0.5) + ')'
+    for (let k = 0; k < 4; k += 1) {
+      const angle = cloud.lobes[k].angle + cloud.age * 0.3
+      const inner = radius * 0.3
+      const outer = radius * (0.9 + 0.35 * Math.sin(k * 2.1))
+      g.lineWidth = 3 + (k % 3) * 2
+      g.beginPath()
+      g.moveTo(cx + Math.cos(angle) * inner, cy + Math.sin(angle) * inner)
+      g.quadraticCurveTo(
+        cx + Math.cos(angle + 0.5) * outer * 0.7,
+        cy + Math.sin(angle + 0.5) * outer * 0.7,
+        cx + Math.cos(angle + 0.2) * outer,
+        cy + Math.sin(angle + 0.2) * outer,
+      )
+      g.stroke()
+    }
+    g.restore()
+  }
+  g.globalCompositeOperation = 'source-over'
+  if (clouds.length < 3) clouds.push(makeCloud(0))
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+
+</script>
+</body>
+</html>

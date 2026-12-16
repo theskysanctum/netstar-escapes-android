@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Dune shadows</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #1b1626; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// Warm sand curves with shadow bands that slide across them, slow and still.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0
+function size() {
+  const s = devicePixelRatio || 1
+  w = innerWidth
+  h = innerHeight
+  c.width = Math.floor(w * s)
+  c.height = Math.floor(h * s)
+  g.setTransform(s, 0, 0, s, 0, 0)
+}
+addEventListener('resize', size)
+size()
+const dunes = [
+  { base: 0.56, amp: 0.05, freq: 0.0021, phase: 1.2, top: '#b4865c', bottom: '#6d4a2c', shade: 0.12 },
+  { base: 0.66, amp: 0.06, freq: 0.0017, phase: 3.4, top: '#d3a16b', bottom: '#85562f', shade: 0.16 },
+  { base: 0.78, amp: 0.07, freq: 0.0013, phase: 0.6, top: '#e6b782', bottom: '#9c6537', shade: 0.2 },
+  { base: 0.92, amp: 0.08, freq: 0.001, phase: 2.2, top: '#f0c996', bottom: '#a9713f', shade: 0.24 },
+]
+function curve(dune, time, shift) {
+  const path = new Path2D()
+  path.moveTo(0, h)
+  for (let x = 0; x <= w; x += 16) {
+    const y =
+      h * dune.base +
+      Math.sin(x * dune.freq + dune.phase + time * 0.06) * h * dune.amp +
+      Math.sin(x * dune.freq * 2.3 - dune.phase) * h * dune.amp * 0.35 +
+      shift
+    path.lineTo(x, y)
+  }
+  path.lineTo(w, h)
+  path.closePath()
+  return path
+}
+function sun() {
+  const sx = w * 0.68
+  const sy = h * 0.54
+  const r = Math.max(30, Math.min(w, h) * 0.07)
+  const glow = g.createRadialGradient(sx, sy, r * 0.4, sx, sy, r * 4)
+  glow.addColorStop(0, 'rgba(255, 214, 150, 0.55)')
+  glow.addColorStop(1, 'rgba(255, 180, 110, 0)')
+  g.fillStyle = glow
+  g.beginPath()
+  g.arc(sx, sy, r * 4, 0, Math.PI * 2)
+  g.fill()
+  g.fillStyle = 'rgba(255, 232, 190, 0.9)'
+  g.beginPath()
+  g.arc(sx, sy, r, 0, Math.PI * 2)
+  g.fill()
+}
+function frame(now) {
+  const time = now * 0.001
+  const sky = g.createLinearGradient(0, 0, 0, h * 0.7)
+  sky.addColorStop(0, '#1b1626')
+  sky.addColorStop(0.55, '#5c3a4c')
+  sky.addColorStop(1, '#c07a52')
+  g.fillStyle = sky
+  g.fillRect(0, 0, w, h)
+  sun()
+  for (let i = 0; i < dunes.length; i += 1) {
+    const dune = dunes[i]
+    const sand = g.createLinearGradient(0, h * dune.base - h * 0.1, 0, h)
+    sand.addColorStop(0, dune.top)
+    sand.addColorStop(1, dune.bottom)
+    g.fillStyle = sand
+    g.fill(curve(dune, time, 0))
+    g.fillStyle = 'rgba(48, 26, 14, ' + dune.shade.toFixed(2) + ')'
+    g.fill(curve(dune, time, -h * 0.02 - i * 2))
+    g.strokeStyle = 'rgba(255, 220, 176, 0.06)'
+    g.lineWidth = 1
+    g.stroke(curve(dune, time, 0))
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

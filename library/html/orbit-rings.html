@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Orbit rings</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #05070c; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// A bright centre with thin elliptical rings, each turning at its own slow speed.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0, t = 0
+function size() {
+  const scale = Math.min(devicePixelRatio || 1, 2)
+  w = Math.floor(innerWidth * scale)
+  h = Math.floor(innerHeight * scale)
+  c.width = w
+  c.height = h
+}
+addEventListener('resize', size)
+size()
+
+const rings = [
+  { rx: 0.22, ry: 0.07, tilt: -0.32, speed: 0.00016, colour: 'rgba(125, 211, 252, 0.55)', dot: 1.0 },
+  { rx: 0.32, ry: 0.10, tilt: 0.22, speed: -0.00011, colour: 'rgba(196, 181, 253, 0.42)', dot: 0.8 },
+  { rx: 0.43, ry: 0.13, tilt: 0.50, speed: 0.00008, colour: 'rgba(94, 234, 212, 0.34)', dot: 0.7 },
+  { rx: 0.55, ry: 0.17, tilt: -0.60, speed: -0.00006, colour: 'rgba(148, 163, 184, 0.24)', dot: 0.55 },
+]
+
+function frame(now) {
+  t = now || 0
+  g.fillStyle = '#05070c'
+  g.fillRect(0, 0, w, h)
+  const cx = w / 2
+  const cy = h / 2
+  const halo = g.createRadialGradient(cx, cy, 0, cx, cy, Math.max(w, h) * 0.24)
+  halo.addColorStop(0, 'rgba(186, 230, 253, 0.34)')
+  halo.addColorStop(0.3, 'rgba(56, 189, 248, 0.09)')
+  halo.addColorStop(1, 'rgba(5, 7, 12, 0)')
+  g.fillStyle = halo
+  g.fillRect(0, 0, w, h)
+
+  g.fillStyle = 'rgba(224, 242, 254, 0.95)'
+  g.beginPath()
+  g.arc(cx, cy, Math.min(w, h) * 0.012, 0, Math.PI * 2)
+  g.fill()
+
+  for (const ring of rings) {
+    const angle = t * ring.speed + ring.tilt
+    g.save()
+    g.translate(cx, cy)
+    g.rotate(ring.tilt * 0.4)
+    g.strokeStyle = ring.colour
+    g.lineWidth = Math.max(1, w * 0.0012)
+    g.beginPath()
+    g.ellipse(0, 0, w * ring.rx, h * ring.ry, 0, 0, Math.PI * 2)
+    g.stroke()
+    const dx = Math.cos(angle) * w * ring.rx
+    const dy = Math.sin(angle) * h * ring.ry
+    g.fillStyle = ring.colour
+    g.beginPath()
+    g.arc(dx, dy, Math.max(1.5, w * 0.0034 * ring.dot), 0, Math.PI * 2)
+    g.fill()
+    g.restore()
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

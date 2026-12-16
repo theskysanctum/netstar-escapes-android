@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Quiet clock</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body {
+    display: grid;
+    place-items: center;
+    background: radial-gradient(circle at 70% 20%, #141a2b 0%, #070a12 60%, #04060a 100%);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    color: #f4f6fb;
+  }
+  .clock { text-align: center; }
+  .time { font-size: clamp(64px, 12vw, 220px); font-weight: 200; letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+  .date { margin-top: 0.4em; font-size: clamp(13px, 1.4vw, 22px); letter-spacing: 0.28em; text-transform: uppercase; opacity: 0.55; }
+</style>
+</head>
+<body>
+<div class="clock">
+  <div class="time" id="time">--:--</div>
+  <div class="date" id="date"></div>
+</div>
+<script>
+const time = document.getElementById('time')
+const date = document.getElementById('date')
+function tick() {
+  const now = new Date()
+  time.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  date.textContent = now.toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })
+}
+tick()
+setInterval(tick, 5000)
+</script>
+</body>
+</html>

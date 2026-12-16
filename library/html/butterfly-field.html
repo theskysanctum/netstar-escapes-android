@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Butterfly field</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #060b0a; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// A dark meadow with a few glowing butterflies drifting in slow loops.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let w = 0, h = 0
+
+function makeRandom(seed) {
+  let value = seed >>> 0
+  return function () {
+    value = (value + 0x6d2b79f5) >>> 0
+    let t = value
+    t = Math.imul(t ^ (t >>> 15), t | 1)
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61)
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296
+  }
+}
+
+const random = makeRandom(83)
+const butterflies = []
+const tints = ['rgba(186, 230, 253,', 'rgba(253, 224, 171,', 'rgba(196, 181, 253,', 'rgba(167, 243, 208,']
+for (let i = 0; i < 7; i += 1) {
+  butterflies.push({
+    ax: 0.1 + random() * 0.8,
+    ay: 0.2 + random() * 0.55,
+    rx: 0.06 + random() * 0.12,
+    ry: 0.04 + random() * 0.08,
+    speed: 0.00010 + random() * 0.00012,
+    phase: random() * Math.PI * 2,
+    tint: tints[i % tints.length],
+    size: 0.7 + random() * 0.7,
+  })
+}
+
+function size() {
+  const scale = Math.min(devicePixelRatio || 1, 2)
+  w = Math.floor(innerWidth * scale)
+  h = Math.floor(innerHeight * scale)
+  c.width = w
+  c.height = h
+}
+addEventListener('resize', size)
+size()
+
+function grass(t) {
+  const base = h * 0.86
+  g.fillStyle = 'rgba(9, 20, 17, 0.9)'
+  g.fillRect(0, base, w, h - base)
+  for (let i = 0; i < 90; i += 1) {
+    const x = (i / 90) * w + ((i * 31) % 7) / 7 * w * 0.01
+    const tall = h * (0.02 + ((i * 17) % 11) / 11 * 0.07)
+    const sway = Math.sin(t * 0.0006 + i * 0.7) * w * 0.004
+    g.strokeStyle = 'rgba(16, 38, 31, 0.85)'
+    g.lineWidth = Math.max(1, w * 0.0016)
+    g.beginPath()
+    g.moveTo(x, base)
+    g.quadraticCurveTo(x + sway * 0.5, base - tall * 0.6, x + sway, base - tall)
+    g.stroke()
+  }
+}
+
+function butterfly(x, y, flap, size, tint) {
+  const wing = size * 0.05 * (0.35 + flap * 0.65)
+  g.save()
+  g.translate(x, y)
+  g.fillStyle = tint + ' 0.75)'
+  g.beginPath()
+  g.ellipse(-wing * 0.45, 0, wing * 0.55, wing, -0.5, 0, Math.PI * 2)
+  g.fill()
+  g.beginPath()
+  g.ellipse(wing * 0.45, 0, wing * 0.55, wing, 0.5, 0, Math.PI * 2)
+  g.fill()
+  const glow = g.createRadialGradient(0, 0, 0, 0, 0, wing * 2.2)
+  glow.addColorStop(0, tint + ' 0.22)')
+  glow.addColorStop(1, tint + ' 0)')
+  g.fillStyle = glow
+  g.beginPath()
+  g.arc(0, 0, wing * 2.2, 0, Math.PI * 2)
+  g.fill()
+  g.restore()
+}
+
+function frame(now) {
+  const t = now || 0
+  const sky = g.createLinearGradient(0, 0, 0, h)
+  sky.addColorStop(0, '#05090d')
+  sky.addColorStop(0.55, '#0a1a1a')
+  sky.addColorStop(0.85, '#11251f')
+  sky.addColorStop(1, '#060b0a')
+  g.fillStyle = sky
+  g.fillRect(0, 0, w, h)
+
+  grass(t)
+
+  for (const one of butterflies) {
+    const angle = t * one.speed + one.phase
+    const x = (one.ax * w + Math.cos(angle) * w * one.rx) % w
+    const y = one.ay * h + Math.sin(angle * 1.3) * h * one.ry
+    const flap = Math.sin(t * 0.006 + one.phase) * 0.5 + 0.5
+    butterfly(x, y, flap, Math.min(w, h) * one.size, one.tint)
+  }
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script>
+</body>
+</html>

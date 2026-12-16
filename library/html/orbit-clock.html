@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<title>Orbit clock</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #06070a; }
+  canvas { display: block; width: 100%; height: 100%; }
+  body { background: #05070b; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// A clock without hands: three rings, and a bright dot that travels each one at its own speed.
+// The rings and ticks are drawn strong enough to read in a still frame.
+const c = document.getElementById('c')
+const g = c.getContext('2d')
+let W = 0, H = 0
+
+function size() {
+  const scale = Math.min(2, devicePixelRatio || 1)
+  W = innerWidth
+  H = innerHeight
+  c.width = Math.floor(W * scale)
+  c.height = Math.floor(H * scale)
+  g.setTransform(scale, 0, 0, scale, 0, 0)
+}
+addEventListener('resize', size)
+size()
+
+const rings = [
+  { radius: 0.34, seconds: 43200, colour: [150, 192, 255], dot: 5, ticks: 60, long: 5 },
+  { radius: 0.23, seconds: 3600, colour: [255, 213, 150], dot: 5.6, ticks: 12, long: 0 },
+  { radius: 0.145, seconds: 60, colour: [255, 138, 138], dot: 6.2, ticks: 0, long: 0 },
+]
+
+function frame(now) {
+  const t = now / 1000
+  const cx = W * 0.5
+  const cy = H * 0.5
+  const base = Math.min(W, H)
+
+  const night = g.createRadialGradient(cx, cy, 0, cx, cy, base * 0.72)
+  night.addColorStop(0, '#0d121c')
+  night.addColorStop(0.65, '#070a11')
+  night.addColorStop(1, '#04060a')
+  g.fillStyle = night
+  g.fillRect(0, 0, W, H)
+
+  // A faint face behind the rings, so the clock reads as a face.
+  g.fillStyle = 'rgba(255, 255, 255, 0.03)'
+  g.beginPath()
+  g.arc(cx, cy, base * 0.37, 0, Math.PI * 2)
+  g.fill()
+  g.strokeStyle = 'rgba(170, 198, 232, 0.22)'
+  g.lineWidth = 1
+  g.stroke()
+
+  for (const ring of rings) {
+    const r = base * ring.radius
+    const red = ring.colour[0]
+    const green = ring.colour[1]
+    const blue = ring.colour[2]
+
+    g.strokeStyle = 'rgba(176, 202, 240, 0.3)'
+    g.lineWidth = 1.3
+    g.beginPath()
+    g.arc(cx, cy, r, 0, Math.PI * 2)
+    g.stroke()
+
+    for (let i = 0; i < ring.ticks; i += 1) {
+      const a = (i / ring.ticks) * Math.PI * 2 - Math.PI / 2
+      const heavy = ring.long > 0 && i % ring.long === 0
+      const inner = r * (heavy ? 0.925 : 0.962)
+      const outer = r * 1.035
+      g.strokeStyle = heavy ? 'rgba(198, 216, 245, 0.6)' : 'rgba(176, 202, 240, 0.28)'
+      g.lineWidth = heavy ? 1.6 : 1
+      g.beginPath()
+      g.moveTo(cx + Math.cos(a) * inner, cy + Math.sin(a) * inner)
+      g.lineTo(cx + Math.cos(a) * outer, cy + Math.sin(a) * outer)
+      g.stroke()
+    }
+
+    const turn = ((t % ring.seconds) / ring.seconds) * Math.PI * 2 - Math.PI / 2
+    const dx = cx + Math.cos(turn) * r
+    const dy = cy + Math.sin(turn) * r
+
+    // The trail, so a still frame says which way the dot is going.
+    for (let i = 1; i < 22; i += 1) {
+      const a = turn - i * 0.032
+      const fade = (1 - i / 22) * 0.6
+      g.strokeStyle = 'rgba(' + red + ', ' + green + ', ' + blue + ', ' + fade.toFixed(3) + ')'
+      g.lineWidth = ring.dot * (1 - i / 30)
+      g.beginPath()
+      g.moveTo(cx + Math.cos(a) * r, cy + Math.sin(a) * r)
+      g.lineTo(cx + Math.cos(a - 0.032) * r, cy + Math.sin(a - 0.032) * r)
+      g.stroke()
+    }
+
+    const glow = g.createRadialGradient(dx, dy, 0, dx, dy, ring.dot * 8)
+    glow.addColorStop(0, 'rgba(' + red + ', ' + green + ', ' + blue + ', 0.5)')
+    glow.addColorStop(0.4, 'rgba(' + red + ', ' + green + ', ' + blue + ', 0.16)')
+    glow.addColorStop(1, 'rgba(' + red + ', ' + green + ', ' + blue + ', 0)')
+    g.fillStyle = glow
+    g.beginPath()
+    g.arc(dx, dy, ring.dot * 8, 0, Math.PI * 2)
+    g.fill()
+
+    g.fillStyle = 'rgba(' + red + ', ' + green + ', ' + blue + ', 1)'
+    g.beginPath()
+    g.arc(dx, dy, ring.dot, 0, Math.PI * 2)
+    g.fill()
+    g.fillStyle = 'rgba(255, 255, 255, 0.85)'
+    g.beginPath()
+    g.arc(dx - ring.dot * 0.25, dy - ring.dot * 0.25, ring.dot * 0.34, 0, Math.PI * 2)
+    g.fill()
+  }
+
+  g.fillStyle = 'rgba(214, 232, 255, 0.8)'
+  g.beginPath()
+  g.arc(cx, cy, 3.4, 0, Math.PI * 2)
+  g.fill()
+  g.strokeStyle = 'rgba(190, 214, 245, 0.3)'
+  g.lineWidth = 1
+  g.beginPath()
+  g.arc(cx, cy, base * 0.06, 0, Math.PI * 2)
+  g.stroke()
+
+  requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+
+</script>
+</body>
+</html>
