@@ -1,0 +1,53 @@
+name: Wallpaper library
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/library.yml'
+      - 'scripts/build-library.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: library
+  cancel-in-progress: false
+
+jobs:
+  library:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the app
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install ffmpeg
+        shell: bash
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Build the library
+        shell: bash
+        run: node scripts/build-library.mjs
+
+      - name: Commit the library
+        shell: bash
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add library
+          if git diff --cached --quiet; then
+            echo "Library is already current."
+          else
+            git commit -m "Update wallpaper library"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
