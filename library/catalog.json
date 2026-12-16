@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updated": "2026-12-16T04:38:04.097Z",
+  "updated": "2026-12-16T06:01:04.759Z",
   "wallpapers": [
     {
       "id": "aurora",
@@ -356,28 +356,28 @@
       "id": "video-neon-drift",
       "title": "Neon drift",
       "kind": "video",
-      "bytes": 157528,
+      "bytes": 157302,
       "url": "https://raw.githubusercontent.com/theskysanctum/netstar-escapes-android/main/library/video/video-neon-drift.mp4"
     },
     {
       "id": "video-prism-flow",
       "title": "Prism flow",
       "kind": "video",
-      "bytes": 150961,
+      "bytes": 150739,
       "url": "https://raw.githubusercontent.com/theskysanctum/netstar-escapes-android/main/library/video/video-prism-flow.mp4"
     },
     {
       "id": "video-dusk-haze",
       "title": "Dusk haze",
       "kind": "video",
-      "bytes": 156935,
+      "bytes": 157417,
       "url": "https://raw.githubusercontent.com/theskysanctum/netstar-escapes-android/main/library/video/video-dusk-haze.mp4"
     },
     {
       "id": "video-tide-glow",
       "title": "Tide glow",
       "kind": "video",
-      "bytes": 151418,
+      "bytes": 151632,
       "url": "https://raw.githubusercontent.com/theskysanctum/netstar-escapes-android/main/library/video/video-tide-glow.mp4"
     }
   ]
