@@ -1,4 +1,4 @@
-package com.netshell.escapes;
+package com.netstar.escapes;
 
 import android.app.Activity;
 import android.app.WallpaperManager;
@@ -16,7 +16,7 @@ import android.widget.Toast;
 
 import org.json.JSONObject;
 
-/** NetShell Escapes: the wallpaper library and the window that applies one to the phone. */
+/** NetStar Escapes: the wallpaper library and the window that applies one to the phone. */
 public class MainActivity extends Activity {
 
     private WebView webView;

@@ -1,4 +1,4 @@
-package com.netshell.escapes;
+package com.netstar.escapes;
 
 import android.graphics.Canvas;
 import android.graphics.Color;

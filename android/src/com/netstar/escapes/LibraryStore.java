@@ -1,4 +1,4 @@
-package com.netshell.escapes;
+package com.netstar.escapes;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -19,9 +19,9 @@ import java.nio.charset.StandardCharsets;
 final class LibraryStore {
 
     static final String CATALOG_URL =
-            "https://raw.githubusercontent.com/theskysanctum/netshell-escapes-android/main/library/catalog.json";
+            "https://raw.githubusercontent.com/theskysanctum/netstar-escapes-android/main/library/catalog.json";
     static final String ALLOWED_PREFIX =
-            "https://raw.githubusercontent.com/theskysanctum/netshell-escapes-android/";
+            "https://raw.githubusercontent.com/theskysanctum/netstar-escapes-android/";
 
     private static final String PREFS = "escapes";
     private static final String KEY_CATALOG = "catalog";
@@ -142,7 +142,7 @@ final class LibraryStore {
         connection.setConnectTimeout(15000);
         connection.setReadTimeout(30000);
         connection.setInstanceFollowRedirects(true);
-        connection.setRequestProperty("User-Agent", "NetShellEscapes");
+        connection.setRequestProperty("User-Agent", "NetStarEscapes");
         int code = connection.getResponseCode();
         if (code < 200 || code >= 300) {
             connection.disconnect();

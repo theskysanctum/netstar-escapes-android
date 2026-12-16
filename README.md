@@ -1,6 +1,6 @@
-# NetShell Escapes for Android
+# NetStar Escapes for Android
 
-The Android wallpaper app for NetShell Escapes. It keeps a wallpaper library, downloads wallpapers
+The Android wallpaper app for NetStar Escapes. It keeps a wallpaper library, downloads wallpapers
 one by one, and applies HTML and video wallpapers to the phone as a live wallpaper.
 
 ## What it does
@@ -11,7 +11,7 @@ one by one, and applies HTML and video wallpapers to the phone as a live wallpap
 - **Downloads one by one.** A downloaded wallpaper stays on the phone in the app's own storage.
   The card then offers **Apply** and **Remove**. You can filter the list by All, HTML, Video or
   Downloaded.
-- **HTML wallpapers.** The 50 animated web wallpapers from the Windows NetShell Escapes app are
+- **HTML wallpapers.** The 50 animated web wallpapers from the Windows NetStar Escapes app are
   drawn live by a WebView inside the Android live wallpaper. A small timer shim keeps their
   animations running inside the wallpaper service.
 - **Video wallpapers.** Short looping MP4 colour washes play full screen with `MediaPlayer`,
@@ -19,7 +19,7 @@ one by one, and applies HTML and video wallpapers to the phone as a live wallpap
 - **Apply as phone wallpaper.** **Apply** selects the wallpaper and opens Android's live wallpaper
   screen. Tap **Set wallpaper** there to finish. The chosen wallpaper stays selected, so later
   downloads or selections change what the live wallpaper draws.
-- **Launcher link.** The NetShell Launcher's Escapes tile opens this app when it is installed.
+- **Launcher link.** The NetStar Launcher's Escapes tile opens this app when it is installed.
 
 ## Build
 
@@ -32,11 +32,11 @@ export ANDROID_HOME=/path/to/android-sdk
 bash scripts/build-android.sh
 ```
 
-The APK is written to `android/NetShellEscapes.apk`. Install it on an Android 8 (API 26) or newer
+The APK is written to `android/NetStarEscapes.apk`. Install it on an Android 8 (API 26) or newer
 phone:
 
 ```sh
-adb install -r android/NetShellEscapes.apk
+adb install -r android/NetStarEscapes.apk
 ```
 
 The GitHub Actions workflow `.github/workflows/apk.yml` builds the APK on every push.
@@ -46,11 +46,11 @@ The GitHub Actions workflow `.github/workflows/apk.yml` builds the APK on every 
 The library is generated and committed to `library/` by `.github/workflows/library.yml`:
 
 - `scripts/build-library.mjs` pulls the web scenes from
-  <https://github.com/theskysanctum/netshell-escapes>, writes each scene to
+  <https://github.com/theskysanctum/netstar-escapes>, writes each scene to
   `library/html/<id>.html`, draws four looping MP4 colour washes with `ffmpeg` into
   `library/video/<id>.mp4`, and writes `library/catalog.json`.
 - The app reads the catalog from
-  `https://raw.githubusercontent.com/theskysanctum/netshell-escapes-android/main/library/catalog.json`
+  `https://raw.githubusercontent.com/theskysanctum/netstar-escapes-android/main/library/catalog.json`
   and keeps a saved copy on the phone for offline viewing.
 - Change the workflow or `scripts/build-library.mjs` on `main` to rebuild the library.
 
@@ -58,10 +58,10 @@ The library is generated and committed to `library/` by `.github/workflows/libra
 
 - `android/assets/index.html`, `style.css`, `app.js` — the library page: accent colours, filters,
   wallpaper cards, download and apply actions.
-- `android/src/com/netshell/escapes/MainActivity.java` — WebView host and `window.Escapes` bridge.
-- `android/src/com/netshell/escapes/LibraryStore.java` — catalog fetch, one-at-a-time downloads,
+- `android/src/com/netstar-shell/escapes/MainActivity.java` — WebView host and `window.Escapes` bridge.
+- `android/src/com/netstar-shell/escapes/LibraryStore.java` — catalog fetch, one-at-a-time downloads,
   downloaded file list and selected wallpaper preference.
-- `android/src/com/netshell/escapes/EscapesWallpaperService.java` — the live wallpaper service
+- `android/src/com/netstar-shell/escapes/EscapesWallpaperService.java` — the live wallpaper service
   for HTML and video wallpapers.
 - `android/AndroidManifest.xml`, `android/res/` — app entry, live wallpaper declaration, icons and
   dark theme.

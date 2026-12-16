@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
-# Builds NetShell Escapes with the Android SDK's own tools, no Gradle: aapt2 for resources and the
+# Builds NetStar Escapes with the Android SDK's own tools, no Gradle: aapt2 for resources and the
 # manifest, javac for the sources, d8 for the dex, zipalign and apksigner for the finished APK.
 #
-# The APK lands in android/NetShellEscapes.apk. The SDK is looked for in ANDROID_HOME,
+# The APK lands in android/NetStarEscapes.apk. The SDK is looked for in ANDROID_HOME,
 # ANDROID_SDK_ROOT, then the usual per-user location that Android Studio and sdkmanager install into.
 
 set -euo pipefail
@@ -11,7 +11,7 @@ cd "$(dirname "$0")/.."
 SDK="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-${LOCALAPPDATA:-$HOME/Android/Sdk}}}"
 PLATFORM="$SDK/platforms/android-34/android.jar"
 OUT="android/build"
-APK="android/NetShellEscapes.apk"
+APK="android/NetStarEscapes.apk"
 
 BT=""
 for version in 37.0.0 36.1.0 36.0.0 35.0.1 35.0.0 34.0.0; do
@@ -84,7 +84,7 @@ if [ ! -f "$KEYSTORE" ]; then
   "$KEYTOOL" -genkeypair -noprompt \
     -keystore "$KEYSTORE" -storepass android -keypass android \
     -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=NetShell Escapes, O=NetShell" > /dev/null 2>&1
+    -dname "CN=NetStar Escapes, O=NetStar Shell" > /dev/null 2>&1
   echo "made $KEYSTORE"
 fi
 

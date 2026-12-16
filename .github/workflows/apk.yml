@@ -55,16 +55,16 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          apk='android/NetShellEscapes.apk'
+          apk='android/NetStarEscapes.apk'
           if [ ! -f "$apk" ]; then
             echo 'The build produced no APK.' >&2
             exit 1
           fi
           bytes=$(stat -c %s "$apk")
-          echo "NetShellEscapes.apk: $((bytes / 1024)) KB"
+          echo "NetStarEscapes.apk: $((bytes / 1024)) KB"
 
       - name: Keep the APK
         uses: actions/upload-artifact@v4
         with:
-          name: netshell-escapes
-          path: android/NetShellEscapes.apk
+          name: netstar-escapes
+          path: android/NetStarEscapes.apk

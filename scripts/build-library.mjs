@@ -1,6 +1,6 @@
 // Builds the wallpaper library that the Android app downloads from:
 //   library/catalog.json          the list of wallpapers (title, kind, size, url)
-//   library/html/<id>.html        the 50 animated web wallpapers from netshell-escapes
+//   library/html/<id>.html        the 50 animated web wallpapers from netstar-escapes
 //   library/video/<id>.mp4        looping video wallpapers
 //
 // The GitHub workflow runs this on every change to the workflow or this script and commits the
@@ -14,16 +14,16 @@ import path from 'node:path'
 
 const ROOT = process.cwd()
 const LIB = path.join(ROOT, 'library')
-const RAW = 'https://raw.githubusercontent.com/theskysanctum/netshell-escapes-android/main/'
+const RAW = 'https://raw.githubusercontent.com/theskysanctum/netstar-escapes-android/main/'
 
 fs.rmSync(LIB, { recursive: true, force: true })
 fs.mkdirSync(path.join(LIB, 'html'), { recursive: true })
 fs.mkdirSync(path.join(LIB, 'video'), { recursive: true })
 
-// The web scenes come from the Windows NetShell Escapes source, unchanged.
-const source = path.join(os.tmpdir(), 'netshell-escapes-src')
+// The web scenes come from the Windows NetStar Escapes source, unchanged.
+const source = path.join(os.tmpdir(), 'netstar-escapes-src')
 fs.rmSync(source, { recursive: true, force: true })
-execFileSync('git', ['clone', '--depth', '1', 'https://github.com/theskysanctum/netshell-escapes.git', source], { stdio: 'inherit' })
+execFileSync('git', ['clone', '--depth', '1', 'https://github.com/theskysanctum/netstar-escapes.git', source], { stdio: 'inherit' })
 
 const require = createRequire(import.meta.url)
 const templates = require(path.join(source, 'electron', 'templates.js'))
