@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.netstar.escapes"
-    android:versionCode="1"
-    android:versionName="1.0.0">
+    android:versionCode="2"
+    android:versionName="1.0.1">
 
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
 
     <uses-permission android:name="android.permission.INTERNET" />
-    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+<uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
 
     <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
 
@@ -15,24 +15,39 @@
         android:allowBackup="false"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
-        android:label="@string/app_name"
+android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
         android:supportsRtl="true"
         android:theme="@style/Theme.NetStarEscapes">
 
+        <!-- Extension entry only: no MAIN/LAUNCHER filter, so the default Android app drawer
+             does not show Escapes. NetStar Launcher opens it from the NetStar banner menu. -->
         <activity
             android:name=".MainActivity"
             android:configChanges="orientation|screenLayout|screenSize|smallestScreenSize"
-            android:exported="true"
+android:exported="true"
             android:launchMode="singleTask">
             <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
+                <action android:name="com.netstar.action.EXTENSION" />
+                <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
+
+            <meta-data
+                android:name="com.netstar.extension.ID"
+                android:value="escapes" />
+            <meta-data
+                android:name="com.netstar.extension.TITLE"
+                android:value="Escapes" />
+            <meta-data
+                android:name="com.netstar.extension.UPDATE_REPO"
+                android:value="theskysanctum/netstar-escapes-android" />
+            <meta-data
+                android:name="com.netstar.extension.UPDATE_ASSET"
+                android:value="NetStarEscapes.apk" />
         </activity>
 
         <service
-            android:name=".EscapesWallpaperService"
+android:name=".EscapesWallpaperService"
             android:exported="true"
             android:label="@string/app_name"
             android:permission="android.permission.BIND_WALLPAPER">
@@ -40,7 +55,7 @@
                 <action android:name="android.service.wallpaper.WallpaperService" />
             </intent-filter>
             <meta-data
-                android:name="android.service.wallpaper"
+android:name="android.service.wallpaper"
                 android:resource="@xml/wallpaper" />
         </service>
     </application>
