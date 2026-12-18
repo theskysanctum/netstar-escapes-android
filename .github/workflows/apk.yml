@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
   group: apk-${{ github.ref }}
@@ -68,3 +68,17 @@ jobs:
         with:
           name: netstar-escapes
           path: android/NetStarEscapes.apk
+
+      - name: Publish the release candidate
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: NetStar Escapes for Android ${{ github.ref_name }}
+          prerelease: true
+          body: |
+            The NetStar Escapes Android release candidate, built from ${{ github.sha }}.
+
+            Download `NetStarEscapes.apk` and install it on an Android 8 (API 26) or newer phone.
+          files: android/NetStarEscapes.apk
+          fail_on_unmatched_files: true
