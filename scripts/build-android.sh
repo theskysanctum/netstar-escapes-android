@@ -80,7 +80,23 @@ cp "$OUT/base.apk" "$OUT/unsigned.apk"
 "$BT/zipalign$EXE" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 
 KEYSTORE="android/debug.keystore"
-if [ ! -f "$KEYSTORE" ]; then
+STOREPASS="android"
+KEYPASS="android"
+KEYALIAS="androiddebugkey"
+if [ -n "${NETSTAR_ESCAPES_KEYSTORE:-}" ]; then
+  KEYSTORE="$NETSTAR_ESCAPES_KEYSTORE"
+  STOREPASS="${NETSTAR_ESCAPES_KEYSTORE_PASSWORD:-}"
+  KEYPASS="${NETSTAR_ESCAPES_KEY_PASSWORD:-$STOREPASS}"
+  KEYALIAS="${NETSTAR_ESCAPES_KEY_ALIAS:-}"
+  if [ -z "$STOREPASS" ] || [ -z "$KEYPASS" ] || [ -z "$KEYALIAS" ]; then
+    echo "release keystore needs NETSTAR_ESCAPES_KEYSTORE_PASSWORD, NETSTAR_ESCAPES_KEY_ALIAS and NETSTAR_ESCAPES_KEY_PASSWORD" >&2
+    exit 1
+  fi
+  if [ ! -f "$KEYSTORE" ]; then
+    echo "release keystore not found: $KEYSTORE" >&2
+    exit 1
+  fi
+elif [ ! -f "$KEYSTORE" ]; then
   "$KEYTOOL" -genkeypair -noprompt \
     -keystore "$KEYSTORE" -storepass android -keypass android \
     -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
@@ -89,7 +105,8 @@ if [ ! -f "$KEYSTORE" ]; then
 fi
 
 "$JAVA" -jar "$BT/lib/apksigner.jar" sign \
-  --ks "$KEYSTORE" --ks-pass pass:android --key-pass pass:android \
+  --ks "$KEYSTORE" --ks-pass "pass:$STOREPASS" --key-pass "pass:$KEYPASS" \
+  --ks-key-alias "$KEYALIAS" \
   --out "$APK" "$OUT/aligned.apk"
 
 "$JAVA" -jar "$BT/lib/apksigner.jar" verify "$APK" > /dev/null
