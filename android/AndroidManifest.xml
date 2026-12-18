@@ -8,6 +8,7 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
 <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
+    <uses-permission android:name="com.netstar.launcher.permission.READ_PALETTE" />
 
     <uses-feature android:name="android.software.live_wallpaper" android:required="false" />
 

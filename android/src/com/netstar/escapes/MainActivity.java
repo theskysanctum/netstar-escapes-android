@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.webkit.JavascriptInterface;
@@ -18,6 +19,10 @@ import org.json.JSONObject;
 
 /** NetStar Escapes: the wallpaper library and the window that applies one to the phone. */
 public class MainActivity extends Activity {
+
+    private static final String LAUNCHER_SETTINGS = "content://com.netstar.launcher.settings";
+    private static final String METHOD_GET_PALETTE = "get_palette";
+    private static final String RESULT_PALETTE = "palette";
 
     private WebView webView;
     private LibraryStore store;
@@ -79,6 +84,23 @@ public class MainActivity extends Activity {
         super.onDestroy();
     }
 
+    /** Reads the theme colour selected in NetStar Launcher. */
+    private String launcherPalette() {
+        try {
+            Bundle result = getContentResolver().call(
+                    Uri.parse(LAUNCHER_SETTINGS), METHOD_GET_PALETTE, null, null);
+            if (result != null) {
+                String hex = result.getString(RESULT_PALETTE, "");
+                if (hex != null && hex.matches("^#[0-9a-fA-F]{6}$")) {
+                    return hex.toLowerCase();
+                }
+            }
+        } catch (Exception ignored) {
+            // Launcher is not installed or is an older version.
+        }
+        return "";
+    }
+
     private void evaluate(final String script) {
         runOnUiThread(new Runnable() {
             @Override
@@ -101,6 +123,11 @@ public class MainActivity extends Activity {
 
     /** Methods the local page calls through {@code window.Escapes}. */
     final class Bridge {
+
+        @JavascriptInterface
+        public String getPalette() {
+            return launcherPalette();
+        }
 
         @JavascriptInterface
         public String getCachedCatalog() {

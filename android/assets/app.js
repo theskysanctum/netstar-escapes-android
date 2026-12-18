@@ -1,8 +1,7 @@
 (function () {
   'use strict';
 
-  var ACCENTS = ['#7dd3fc', '#a78bfa', '#34d399', '#fbbf24', '#fb7185', '#60a5fa'];
-  var ACCENT_KEY = 'escapes-accent';
+  var DEFAULT_ACCENT = '#38bdf8';
 
   var state = {
     catalog: null,
@@ -60,38 +59,21 @@
     root.setProperty('--accent-line', 'rgba(' + rgb.join(', ') + ', 0.35)');
   }
 
-  function buildAccentPicker() {
-    var saved = '';
+  function readLauncherAccent() {
+    var api = bridge();
+    if (!api || typeof api.getPalette !== 'function') {
+      return '';
+    }
     try {
-      saved = localStorage.getItem(ACCENT_KEY) || '';
+      var hex = String(api.getPalette() || '');
+      return /^#[0-9a-fA-F]{6}$/.test(hex) ? hex.toLowerCase() : '';
     } catch (error) {
-      saved = '';
+      return '';
     }
-    if (ACCENTS.indexOf(saved) === -1) {
-      saved = ACCENTS[0];
-    }
-    applyAccent(saved);
+  }
 
-    els.accentPicker.textContent = '';
-    ACCENTS.forEach(function (hex) {
-      var button = document.createElement('button');
-      button.type = 'button';
-      button.className = 'accent-swatch' + (hex === saved ? ' selected' : '');
-      button.style.background = hex;
-      button.setAttribute('aria-label', 'Accent colour ' + hex);
-      button.addEventListener('click', function () {
-        applyAccent(hex);
-        try {
-          localStorage.setItem(ACCENT_KEY, hex);
-        } catch (error) {
-          // Private mode or storage full: the colour still changes for this visit.
-        }
-        Array.prototype.forEach.call(els.accentPicker.children, function (child) {
-          child.classList.toggle('selected', child === button);
-        });
-      });
-      els.accentPicker.appendChild(button);
-    });
+  function applyLauncherTheme() {
+    applyAccent(readLauncherAccent() || DEFAULT_ACCENT);
   }
 
   function formatBytes(bytes) {
@@ -356,19 +338,19 @@
       render();
     },
     onResume: function () {
+      applyLauncherTheme();
       refreshState();
       render();
     }
   };
 
   function init() {
-    els.accentPicker = $('accentPicker');
     els.refreshButton = $('refreshButton');
     els.filters = $('filters');
     els.status = $('status');
     els.library = $('library');
 
-    buildAccentPicker();
+    applyLauncherTheme();
     bind();
 
     var api = bridge();
