@@ -48,7 +48,6 @@ jobs:
           echo "ANDROID_HOME=$sdk" >> "$GITHUB_ENV"
 
       - name: Prepare the release keystore
-        if: startsWith(github.ref, 'refs/tags/v')
         shell: bash
         env:
           KEYSTORE_BASE64: ${{ secrets.NETSTAR_ESCAPES_KEYSTORE_BASE64 }}

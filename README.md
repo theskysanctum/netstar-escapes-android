@@ -29,8 +29,15 @@ No Gradle and no third-party libraries. It needs JDK 17 and the Android SDK with
 ```sh
 export JAVA_HOME=/path/to/jdk-17
 export ANDROID_HOME=/path/to/android-sdk
+export NETSTAR_ESCAPES_KEYSTORE=/path/to/netstar-escapes.keystore
+export NETSTAR_ESCAPES_KEYSTORE_PASSWORD=...
+export NETSTAR_ESCAPES_KEY_ALIAS=...
+export NETSTAR_ESCAPES_KEY_PASSWORD=...
 bash scripts/build-android.sh
 ```
+
+Every build needs the release signing key. The script stops if a signing value is missing and
+never falls back to a debug key. The keystore stays outside the repository.
 
 The APK is written to `android/NetStarEscapes.apk`. Install it on an Android 8 (API 26) or newer
 phone:
@@ -39,7 +46,8 @@ phone:
 adb install -r android/NetStarEscapes.apk
 ```
 
-The GitHub Actions workflow `.github/workflows/apk.yml` builds the APK on every push.
+The GitHub Actions workflow `.github/workflows/apk.yml` builds the APK on every push with the
+release signing secrets from GitHub.
 
 ## Wallpaper library
 

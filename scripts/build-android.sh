@@ -41,12 +41,10 @@ if [ -n "${JAVA_HOME:-}" ] && [ -x "$JAVA_HOME/bin/javac" ]; then
   JAVAC="$JAVA_HOME/bin/javac"
   JAVA="$JAVA_HOME/bin/java"
   JAR="$JAVA_HOME/bin/jar"
-  KEYTOOL="$JAVA_HOME/bin/keytool"
 else
   JAVAC=javac
   JAVA=java
   JAR=jar
-  KEYTOOL=keytool
 fi
 
 rm -rf "$OUT"
@@ -79,34 +77,21 @@ cp "$OUT/base.apk" "$OUT/unsigned.apk"
 (cd "$OUT/dex" && "$JAR" uf ../unsigned.apk .)
 "$BT/zipalign$EXE" -f -p 4 "$OUT/unsigned.apk" "$OUT/aligned.apk"
 
-KEYSTORE="android/debug.keystore"
-STOREPASS="android"
-KEYPASS="android"
-KEYALIAS="androiddebugkey"
-if [ -n "${NETSTAR_ESCAPES_KEYSTORE:-}" ]; then
-  KEYSTORE="$NETSTAR_ESCAPES_KEYSTORE"
-  STOREPASS="${NETSTAR_ESCAPES_KEYSTORE_PASSWORD:-}"
-  KEYPASS="${NETSTAR_ESCAPES_KEY_PASSWORD:-$STOREPASS}"
-  KEYALIAS="${NETSTAR_ESCAPES_KEY_ALIAS:-}"
-  if [ -z "$STOREPASS" ] || [ -z "$KEYPASS" ] || [ -z "$KEYALIAS" ]; then
-    echo "release keystore needs NETSTAR_ESCAPES_KEYSTORE_PASSWORD, NETSTAR_ESCAPES_KEY_ALIAS and NETSTAR_ESCAPES_KEY_PASSWORD" >&2
-    exit 1
-  fi
-  if [ ! -f "$KEYSTORE" ]; then
-    echo "release keystore not found: $KEYSTORE" >&2
-    exit 1
-  fi
-elif [ ! -f "$KEYSTORE" ]; then
-  "$KEYTOOL" -genkeypair -noprompt \
-    -keystore "$KEYSTORE" -storepass android -keypass android \
-    -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000 \
-    -dname "CN=NetStar Escapes, O=NetStar Shell" > /dev/null 2>&1
-  echo "made $KEYSTORE"
+# Release signing: the keystore stays outside the repository and CI gets it from GitHub Secrets.
+# The build stops if any signing value is missing instead of falling back to a debug key.
+: "${NETSTAR_ESCAPES_KEYSTORE:?Set NETSTAR_ESCAPES_KEYSTORE to the release keystore file.}"
+: "${NETSTAR_ESCAPES_KEYSTORE_PASSWORD:?Set NETSTAR_ESCAPES_KEYSTORE_PASSWORD to the keystore password.}"
+: "${NETSTAR_ESCAPES_KEY_ALIAS:?Set NETSTAR_ESCAPES_KEY_ALIAS to the key alias.}"
+: "${NETSTAR_ESCAPES_KEY_PASSWORD:?Set NETSTAR_ESCAPES_KEY_PASSWORD to the key password.}"
+if [ ! -f "$NETSTAR_ESCAPES_KEYSTORE" ]; then
+  echo "Release keystore not found: $NETSTAR_ESCAPES_KEYSTORE" >&2
+  exit 1
 fi
 
 "$JAVA" -jar "$BT/lib/apksigner.jar" sign \
-  --ks "$KEYSTORE" --ks-pass "pass:$STOREPASS" --key-pass "pass:$KEYPASS" \
-  --ks-key-alias "$KEYALIAS" \
+  --ks "$NETSTAR_ESCAPES_KEYSTORE" --ks-pass "pass:$NETSTAR_ESCAPES_KEYSTORE_PASSWORD" \
+  --key-pass "pass:$NETSTAR_ESCAPES_KEY_PASSWORD" \
+  --ks-key-alias "$NETSTAR_ESCAPES_KEY_ALIAS" \
   --out "$APK" "$OUT/aligned.apk"
 
 "$JAVA" -jar "$BT/lib/apksigner.jar" verify "$APK" > /dev/null
